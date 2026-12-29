@@ -22,7 +22,7 @@ from pathlib import Path
 
 from test_shaping import FONT_PATH, load_shaper, shape_text
 
-MARKS = {"brand", "short", "danger"}
+MARKS = {"brand", "short", "danger"}  # amber and red; "care" is the weaker yellow mark
 TWO_PART = re.compile(r"\.(com|net|org|edu|gov|co|ac|id|io|info|biz|name|pro|health|int|ai)\.[a-z]{2}$")
 
 
@@ -56,8 +56,11 @@ def main() -> None:
     font, order = load_shaper(FONT_PATH)
     for name, hosts in (("scam", scam), ("popular .vn", vietnam), ("popular, other", world)):
         hosts = [h for h in hosts if in_half(h)]
-        marked = [h for h in hosts if MARKS & {b for _, b in shape_text(font, order, f"https://{h}")[8:]}]
-        print(f"{name:15} {len(marked):6} of {len(hosts):6} marked = {len(marked) / len(hosts):6.2%}")
+        states = {h: {b for _, b in shape_text(font, order, f"https://{h}")[8:]} for h in hosts}
+        strong = [h for h in hosts if MARKS & states[h]]
+        marked = [h for h in hosts if (MARKS | {"care"}) & states[h]]
+        print(f"{name:15} {len(hosts):6} domains: amber or red {len(strong) / len(hosts):6.2%}, "
+              f"with yellow {len(marked) / len(hosts):6.2%}")
         if name != "scam":
             for h in marked[: args.show]:
                 print(f"    {h}")

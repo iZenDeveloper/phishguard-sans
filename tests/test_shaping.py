@@ -38,6 +38,8 @@ def classify_glyph(gname: str) -> str:
         return "danger"
     if gname.endswith((".brand", ".brand_start", ".gov_start", ".lure_start")):
         return "brand"
+    if gname.endswith((".care", ".care_start")):
+        return "care"
     if gname.endswith((".short", ".short_start")):
         return "short"
     if gname.endswith(".path"):
@@ -124,7 +126,7 @@ def main() -> None:
     # 3. Subdomain spoofing with .com.vn decoy
     assert_segments(
         font, order, "https://vcb.com.vn.secure-login.phish.top/otp",
-        [("https://", "proto_ok"), ("vcb", "brand"), (".com.vn.secure-login.", "sub"), ("phish.top", "root"), ("/otp", "path")],
+        [("https://", "proto_ok"), ("vcb", "brand"), (".com.vn.secure-login.", "sub"), ("phish.top", "care"), ("/otp", "path")],
         "03 subdomain spoof .com.vn decoy",
     )
 
@@ -145,14 +147,14 @@ def main() -> None:
     # 6. Port + query string containing embedded https://
     assert_segments(
         font, order, "https://sub.evil.xyz:8443/api?next=https://google.com",
-        [("https://", "proto_ok"), ("sub.", "sub"), ("evil.xyz", "root"), (":8443/api?next=https://google.com", "path")],
+        [("https://", "proto_ok"), ("sub.", "sub"), ("evil.xyz", "care"), (":8443/api?next=https://google.com", "path")],
         "06 port and embedded query URL",
     )
 
     # 7. Userinfo @ spoofing
     assert_segments(
         font, order, "https://www.google.com@evil.xyz/signin",
-        [("https://", "proto_ok"), ("www.google.com@", "danger"), ("evil.xyz", "root"), ("/signin", "path")],
+        [("https://", "proto_ok"), ("www.google.com@", "danger"), ("evil.xyz", "care"), ("/signin", "path")],
         "07 userinfo @ spoof",
     )
 
@@ -276,26 +278,26 @@ def main() -> None:
     )
 
     ok, root, sub, path, bad, text = "proto_ok", "root", "sub", "path", "danger", "prose"
-    brand, short = "brand", "short"
+    brand, short, care = "brand", "short", "care"
     https = ("https://", ok)
     for name, segments in [
         # 21. Userinfo with any character browsers accept before "@"
-        ("21a userinfo with !", [https, ("vietcombank.com.vn!@", bad), ("evil.xyz", root), ("/otp", path)]),
-        ("21b userinfo with %2F", [https, ("google.com%2Flogin@", bad), ("evil.xyz", root), ("/", path)]),
-        ("21c userinfo with & and =", [https, ("vietcombank.com.vn&x=1@", bad), ("evil.xyz", root)]),
-        ("21d userinfo with quotes and brackets", [https, ("bank.vn\"'()[]{}<>^|`;+*~,$@", bad), ("evil.xyz", root)]),
-        ("21e userinfo with accents and dashes", [https, ("ngân-hàng.vn–@", bad), ("evil.xyz", root)]),
-        ("21f several @ signs", [https, ("bank.vn@x!@", bad), ("evil.xyz", root), ("/", path)]),
+        ("21a userinfo with !", [https, ("vietcombank.com.vn!@", bad), ("evil.xyz", care), ("/otp", path)]),
+        ("21b userinfo with %2F", [https, ("google.com%2Flogin@", bad), ("evil.xyz", care), ("/", path)]),
+        ("21c userinfo with & and =", [https, ("vietcombank.com.vn&x=1@", bad), ("evil.xyz", care)]),
+        ("21d userinfo with quotes and brackets", [https, ("bank.vn\"'()[]{}<>^|`;+*~,$@", bad), ("evil.xyz", care)]),
+        ("21e userinfo with accents and dashes", [https, ("ngân-hàng.vn–@", bad), ("evil.xyz", care)]),
+        ("21f several @ signs", [https, ("bank.vn@x!@", bad), ("evil.xyz", care), ("/", path)]),
         ("21g @ after the path starts is not userinfo", [https, ("google.com", root), ("/a!@evil.xyz", path)]),
         # 22. Punctuation that browsers keep inside the host
-        ("22a comma in host", [https, ("vietcombank", brand), (".com.vn,login.", sub), ("evil.xyz", root), ("/otp", path)]),
-        ("22b percent-encoded dot in host", [https, ("google.com", sub), ("%2e", bad), ("login.", sub), ("evil.xyz", root), ("/", path)]),
-        ("22c punctuation before a dot", [https, ("google.com!.", sub), ("evil.xyz", root), ("/", path)]),
-        ("22d fraction slash in host", [https, ("google.com", sub), ("\u2044", bad), ("login.", sub), ("evil.xyz", root)]),
-        ("22e division slash in host", [https, ("google.com", sub), ("\u2215", bad), ("login.", sub), ("evil.xyz", root)]),
+        ("22a comma in host", [https, ("vietcombank", brand), (".com.vn,login.", sub), ("evil.xyz", care), ("/otp", path)]),
+        ("22b percent-encoded dot in host", [https, ("google.com", sub), ("%2e", bad), ("login.", sub), ("evil.xyz", care), ("/", path)]),
+        ("22c punctuation before a dot", [https, ("google.com!.", sub), ("evil.xyz", care), ("/", path)]),
+        ("22d fraction slash in host", [https, ("google.com", sub), ("\u2044", bad), ("login.", sub), ("evil.xyz", care)]),
+        ("22e division slash in host", [https, ("google.com", sub), ("\u2215", bad), ("login.", sub), ("evil.xyz", care)]),
         # 23. Ideographic dots separate labels
-        ("23a U+3002", [https, ("google.com", sub), ("\u3002", bad), ("evil.xyz", root), ("/", path)]),
-        ("23b U+FF0E", [https, ("google.com", sub), ("\uff0e", bad), ("evil.xyz", root), ("/", path)]),
+        ("23a U+3002", [https, ("google.com", sub), ("\u3002", bad), ("evil.xyz", care), ("/", path)]),
+        ("23b U+FF0E", [https, ("google.com", sub), ("\uff0e", bad), ("evil.xyz", care), ("/", path)]),
         ("23c U+FF61 as last dot", [https, ("google.com.", sub), ("evil", root), ("\uff61", bad), ("xyz", root)]),
         ("23d ideographic full stop in prose", [("\u4f60\u597d\u3002\u518d\u89c1\u3002", text)]),
         ("23e lone U+3002 (Chromium splits the run here)", [("\u3002", bad)]),
@@ -307,7 +309,7 @@ def main() -> None:
         ("24e label that only ends like a suffix", [https, ("a.", sub), ("myid.vn", root)]),
         # 25. Accented Latin and look-alikes in the host
         ("25a vietcombạnk.com", [https, ("vietcomb", brand), ("ạ", bad), ("nk", brand), (".com", root), ("/login", path)]),
-        ("25b accent in subdomain", [https, ("vietcomb", brand), ("ạ", bad), ("nk", brand), (".com.vn.", sub), ("evil.top", root)]),
+        ("25b accent in subdomain", [https, ("vietcomb", brand), ("ạ", bad), ("nk", brand), (".com.vn.", sub), ("evil.top", care)]),
         ("25c IPA g", [https, ("\u0261", bad), ("oogle.com", root), ("/", path)]),
         ("25d dotless i", [https, ("paypa", root), ("\u0131", bad), (".com", root)]),
         ("25e Vietnamese prose around a URL", [("Đăng nhập ", text), https, ("vietcombank.com.vn", root), (" nhé", text)]),
@@ -316,18 +318,18 @@ def main() -> None:
         ("26b hex", [https, ("0xb9dc6504", bad), ("/admin", path)]),
         ("26c hex octets", [https, ("0xb9.0xdc.0x65.0x4", bad), (":80/", path)]),
         ("26d after userinfo", [https, ("bank.vn@3107316997", bad), ("/", path)]),
-        ("26e digits then letters", [https, ("123abc.com", root)]),
+        ("26e digits then letters", [https, ("123abc.com", care)]),
         ("26f numeric second-level label", [https, ("www.", sub), ("24.com", root)]),
         ("26g 0x label is not last", [https, ("0x7f.org", root)]),
         # 27. Trailing dots
-        ("27a FQDN dot", [https, ("evil.xyz", root), ("./login", path)]),
-        ("27b end of sentence", [("Xem ", text), https, ("evil.xyz", root), (".", path)]),
-        ("27c ellipsis", [https, ("evil.xyz", root), ("...", path)]),
+        ("27a FQDN dot", [https, ("evil.xyz", care), ("./login", path)]),
+        ("27b end of sentence", [("Xem ", text), https, ("evil.xyz", care), (".", path)]),
+        ("27c ellipsis", [https, ("evil.xyz", care), ("...", path)]),
         ("27d after multi-part suffix", [https, ("a.", sub), ("vietcombank.com.vn", root), (".:443/", path)]),
         # 28. Text that merely touches a URL stays clean
-        ("28a comma", [https, ("evil.xyz", root), (", nhé", text)]),
-        ("28b parentheses", [("(", text), https, ("evil.xyz", root), (").", text)]),
-        ("28c curly quotes", [("“", text), https, ("evil.xyz", root), ("”, nhé", text)]),
+        ("28a comma", [https, ("evil.xyz", care), (", nhé", text)]),
+        ("28b parentheses", [("(", text), https, ("evil.xyz", care), (").", text)]),
+        ("28c curly quotes", [("“", text), https, ("evil.xyz", care), ("”, nhé", text)]),
         ("28d JavaScript", [("fetch('", text), https, ("a.com", root), ("').then(r)", text)]),
         ("28e JSON", [("[\"", text), https, ("a.com", root), ("\",\"b.com\"]", text)]),
         ("28f list of URLs", [https, ("a.com", root), (",", text), https, ("b.com", root)]),
@@ -336,15 +338,15 @@ def main() -> None:
         # 29. Brand names outside their official domains (most hosts below come from public phishing warnings)
         ("29a brand as subdomain", [https, ("vpbank", brand), (".", sub), ("uudaikhachhang-chamsocthetructuyen.com.vn", root)]),
         ("29b brand inside the root", [https, ("bca", root), ("vneid", brand), (".com", root)]),
-        ("29c brand with digits", [https, ("tiki", brand), ("886.vip", root)]),
+        ("29c brand with digits", [https, ("tiki", brand), ("886.vip", care)]),
         ("29d edge match", [https, ("dienluc", root), ("evn", brand), (".com", root)]),
         ("29e 0 for o", [https, ("vietc0mbank", brand), (".com", root)]),
         ("29f rn for m", [https, ("vietcornbank", brand), (".com", root)]),
         ("29g l for i", [https, ("bldv", brand), (".com.vn", root)]),
-        ("29h upper case", [https, ("VIETCOMBANK", brand), (".TOP", root)]),
+        ("29h upper case", [https, ("VIETCOMBANK", brand), (".TOP", care)]),
         ("29i Cyrillic letter", [https, ("vietcomb", brand), ("\u0430", bad), ("nk", brand), (".com", root)]),
-        ("29j official name as decoy", [https, ("momo", brand), (".vn.", sub), ("evil.top", root)]),
-        ("29k after userinfo", [https, ("a@", bad), ("shopee", brand), (".top", root)]),
+        ("29j official name as decoy", [https, ("momo", brand), (".vn.", sub), ("evil.top", care)]),
+        ("29k after userinfo", [https, ("a@", bad), ("shopee", brand), (".top", care)]),
         ("29l official subdomain", [https, ("e.", sub), ("acb.com.vn", root), ("/", path)]),
         ("29m any gov.vn host", [https, ("dichvucong.", sub), ("hanoi.gov.vn", root)]),
         ("29n short names need whole words", [https, ("vibecoding.dev", root)]),
@@ -354,16 +356,16 @@ def main() -> None:
         ("29r letter added", [https, ("www.", sub), ("vietcombaink", brand), (".com", root)]),
         ("29s letter dropped", [https, ("homcredit", brand), (".vn", root)]),
         ("29t letter replaced", [https, ("vietconbank", brand), (".com", root)]),
-        ("29u digits alone are not a name", [https, ("2410.com", root)]),
+        ("29u digits alone are not a name", [https, ("2410.com", care)]),
         ("29v other companies: vcbs", [https, ("vcbs.com.vn", root)]),
-        ("29w fake Vietcombank from an SMS warning", [https, ("vietcombank", brand), (".", sub), ("vn-cbs.xyz", root)]),
+        ("29w fake Vietcombank from an SMS warning", [https, ("vietcombank", brand), (".", sub), ("vn-cbs.xyz", care)]),
         # 29b. Government words and bait words
         ("29x government word", [https, ("dichvucong", brand), (".", sub), ("dulieuquocgia.com", root)]),
         ("29y government site outside .gov.vn", [https, ("xaydungchinhsach.", sub), ("chinhphu.vn", root)]),
-        ("29z bait word", [https, ("vaytien", brand), ("24h.top", root)]),
+        ("29z bait word", [https, ("vaytien", brand), ("24h.top", care)]),
         # 30. Free hosting
-        ("30a brand on free hosting", [https, ("vietcombank", brand), (".vercel.app", root)]),
-        ("30b three-part suffix", [https, ("x.", sub), ("shop.up.railway.app", root)]),
+        ("30a brand on free hosting", [https, ("vietcombank", brand), (".vercel.app", care)]),
+        ("30b three-part suffix", [https, ("x.", sub), ("shop.up.railway.app", care)]),
         ("30c the host itself", [https, ("vercel.app", root)]),
         # 31. Link shorteners
         ("31a bit.ly", [https, ("bit.ly", short), ("/3xYz", path)]),
@@ -454,7 +456,7 @@ def main() -> None:
 
     # 35. Domains without a scheme (ss03), as in text messages
     for name, segments in [
-        ("35a brand", [("Vao ", text), ("vietcombank", brand), (".", sub), ("vn-cbs.xyz", root), (" de mo khoa", text)]),
+        ("35a brand", [("Vao ", text), ("vietcombank", brand), (".", sub), ("vn-cbs.xyz", care), (" de mo khoa", text)]),
         ("35b path", [("bca", root), ("vneid", brand), (".com", root), ("/dk", path)]),
         ("35c official", [("Xem ", text), ("vietcombank.com.vn", root), (".", text)]),
         ("35d email", [("user@gmail.com, a.b@vcb.top", text)]),
@@ -463,7 +465,7 @@ def main() -> None:
         ("35g port", [("a.com", root), (":80/x", path)]),
         ("35h shortener", [("bit.ly", short), ("/x", path)]),
         ("35i with a scheme", [https, ("a.com", root), ("/b.com", path)]),
-        ("35j sentence end", [("evil.top", root), (", nhé", text)]),
+        ("35j sentence end", [("evil.top", care), (", nhé", text)]),
     ]:
         line = "".join(t for t, _ in segments)
         assert_segments(font, order, line, segments, name, {"calt": True, "ss03": True})
@@ -476,10 +478,10 @@ def main() -> None:
 
     # 37. Percent-encoded dot (%2e / %2E) and %XX host obfuscation
     for name, segments in [
-        ("37a microsoft.com%2eevil.xyz", [https, ("login.microsoft.com", sub), ("%2e", bad), ("evil.xyz", root), ("/x", path)]),
-        ("37b vietcombank.com.vn%2eevil.xyz", [https, ("vietcombank", brand), (".com.vn", sub), ("%2e", bad), ("evil.xyz", root), ("/x", path)]),
+        ("37a microsoft.com%2eevil.xyz", [https, ("login.microsoft.com", sub), ("%2e", bad), ("evil.xyz", care), ("/x", path)]),
+        ("37b vietcombank.com.vn%2eevil.xyz", [https, ("vietcombank", brand), (".com.vn", sub), ("%2e", bad), ("evil.xyz", care), ("/x", path)]),
         ("37c google%2ecom", [https, ("google", root), ("%2e", bad), ("com", root), ("/x", path)]),
-        ("37d uppercase %2E", [https, ("google.com", sub), ("%2E", bad), ("evil.xyz", root), ("/x", path)]),
+        ("37d uppercase %2E", [https, ("google.com", sub), ("%2E", bad), ("evil.xyz", care), ("/x", path)]),
         ("37e %6f in host, %20 in path", [https, ("g", root), ("%6f", bad), ("ogle.com", root), ("/a%20b", path)]),
     ]:
         assert_segments(font, order, "".join(t for t, _ in segments), segments, name)
@@ -507,6 +509,42 @@ def main() -> None:
         got = rendered(url, "ss01", "ss02")
         assert must_have in got and forbidden not in got, f"FAIL [39 ss01+ss02] {url}: {got!r}"
         print(f"  PASS [39 ss01+ss02 no dup] -> {got}")
+
+    # 40. "Check this" tier
+    for name, segments in [
+        ("40a cheap ending", [https, ("www.", sub), ("cat88.vip", care), ("/a", path)]),
+        ("40b upper case", [https, ("FOO.XYZ", care)]),
+        ("40c ending of another domain", [https, ("foo.", sub), ("top.com", root)]),
+        ("40d three digits", [https, ("th6298.com", care)]),
+        ("40e betting number", [https, ("ye88.com", care)]),
+        ("40f digits in a subdomain only", [https, ("a6298.", sub), ("example.com", root)]),
+        ("40g digits in the path only", [https, ("example.com", root), ("/6298", path)]),
+        ("40h plain numbers", [https, ("outlook.", sub), ("office365.com", root)]),
+        ("40i plain number inside a longer one", [https, ("bet1365.com", care)]),
+        ("40j known site", [https, ("detail.", sub), ("1688.com", root)]),
+        ("40k known site, brand in the subdomain", [https, ("vietcombank", brand), (".", sub), ("163.com", root)]),
+        ("40l .vn is exempt", [https, ("www.", sub), ("thethao247.vn", root)]),
+        ("40m .com.vn is exempt", [https, ("f8868.com.vn", root)]),
+        ("40n vn as a word", [https, ("vn-cm.info", care)]),
+        ("40o vn at the end", [https, ("shop-vn.com", care)]),
+        ("40p fake gov.vn.com", [https, ("gov.", sub), ("vn.com", care)]),
+        ("40q vn inside a name", [https, ("vnexpress.net", root)]),
+        ("40r word", [https, ("shopkimcuong.com", care)]),
+        ("40s after a brand", [https, ("bidv", brand), (".top", care)]),
+        ("40t free hosting", [https, ("shop6298.vercel.app", care)]),
+        ("40u localhost IP", [https, ("127.0.0.1", root)]),
+    ]:
+        assert_segments(font, order, "".join(t for t, _ in segments), segments, name)
+    for site in brands["care"]["known_sites"]:
+        assert set(shape_buckets(font, order, f"https://{site}")) == {ok, root}, f"FAIL [40 known site] {site}"
+    for url, feature, expected in [
+        ("https://foo.xyz/a", "ss01", "https://[CHECK]foo.xyz/a"),
+        ("https://foo.xyz/a", "ss02", "https://[CẨN THẬN]foo.xyz/a"),
+        ("https://bidv.xyz", "ss02", "https://[NHÁI?]bidv.xyz"),
+    ]:
+        got = rendered(url, feature)
+        assert got == expected, f"FAIL [40 {feature}] {url}: {got!r}"
+        print(f"  PASS [40 {feature}] {got}")
 
     # 20. calt OFF renders pure prose (no transformation)
     off_buckets = shape_buckets(font, order, "https://google.com@evil.xyz", {"calt": False})

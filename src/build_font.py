@@ -12,6 +12,7 @@ Uses pure GSUB + COLRv0/CPALv0 tables derived from Inter (SIL OFL 1.1) to:
   - Flag raw IPv4 (incl. integer / hex / short) and IPv6 ([...]) hosts (whitelisting 127.0.0.1 and [::1]), and insecure http:// schemes
   - Flag Vietnamese brand names and government words outside their official domains, bait words and link
     shorteners in amber (src/brands.json)
+  - Mark weaker warning signs in the root domain (cheap endings, long numbers, free hosting) in yellow
   - Provide badges in Vietnamese (ss02), a dark palette, and detection of domains without https:// (ss03)
   - Draw I, l and 0 with distinct shapes inside hosts
   - Reveal invisible / Trojan Source Bidi control characters as visible crimson [!] badges
@@ -58,26 +59,27 @@ PALETTE_HEX = [
     "#fef3c7",  # 7: amber-100 — insecure http:// pill background
     "#ffffff",  # 8: white — Trojan Source badge ink
     "#dc2626",  # 9: red-600 — Trojan Source solid pill background
+    "#fef08a",  # 10: yellow-200 — "check this" pill background (navy ink)
 ]
 
 # Same entries for dark backgrounds (CSS: font-palette: dark)
 PALETTE_DARK_HEX = [
-    "#94a3b8", "#8b9bb0", "#dbeafe", "#1e40af", "#fecaca", "#7f1d1d", "#fde68a", "#78350f", "#ffffff", "#dc2626",
+    "#94a3b8", "#8b9bb0", "#dbeafe", "#1e40af", "#fecaca", "#7f1d1d", "#fde68a", "#78350f", "#ffffff", "#dc2626", "#5b5410",
 ]
 
 # Badge texts: ss01 (short, English) and ss02 (Vietnamese)
 BADGES = {
     "ss01": {"spoof": "SPOOF", "idn": "IDN", "homo": "HOMO", "ip": "IP", "http": "NO-TLS",
-             "brand": "BRAND?", "gov": "GOV?", "lure": "LURE?", "short": "SHORT"},
+             "brand": "BRAND?", "gov": "GOV?", "lure": "LURE?", "short": "SHORT", "care": "CHECK"},
     "ss02": {"spoof": "GIẢ MẠO", "idn": "CHỮ LẠ", "homo": "CHỮ LẠ", "ip": "SỐ IP", "http": "KHÔNG BẢO MẬT",
-             "brand": "NHÁI?", "gov": "GIẢ CƠ QUAN?", "lure": "MỒI NHỬ?", "short": "LINK RÚT GỌN"},
+             "brand": "NHÁI?", "gov": "GIẢ CƠ QUAN?", "lure": "MỒI NHỬ?", "short": "LINK RÚT GỌN", "care": "CẨN THẬN"},
 }
 
 # ss03: endings that turn a bare "name.tld" into a domain. Country codes that double as Vietnamese
 # syllables (.so, .in, .me, .co) are left out: people skip the space after a full stop.
 BARE_TLDS = (
     "vn com net org info biz top xyz vip cc club site online shop store website app dev io link click live "
-    "icu cyou sbs cfd bond space asia pro fun win bet tk ml ga cf gq pw ly"
+    "icu cyou sbs cfd bond space asia pro fun win bet tk ml ga cf gq pw ly ltd vin buzz homes autos digital"
 ).split()
 
 INVISIBLE_CODEPOINTS = [
@@ -133,7 +135,10 @@ MULTI_PART_ETLDS = [
     "hf.space", "wixsite.com", "webflow.io", "framer.app", "framer.website", "square.site",
     "myshopify.com", "carrd.co", "notion.site", "gitbook.io", "my.canva.site", "figma.site",
     "lovable.app", "bolt.host", "base44.app", "softr.app", "typedream.app", "bubbleapps.io",
-    "csb.app", "manus.space",
+    "csb.app", "manus.space", "weebly.com", "wordpress.com",
+    "amplifyapp.com", "ondigitalocean.app", "craftum.io", "godaddysites.com", "serv00.net", "azurestaticapps.net",
+    "glitch.me", "wixstudio.com", "weeblysite.com", "000webhostapp.com", "edgeone.app", "amplify.app", "rehost.page",
+    "temporary.site", "ddns.net",
 ]
 
 PATH_CHARS_STR = (
@@ -352,9 +357,9 @@ def update_name_table(font: TTFont) -> None:
         0: "Copyright 2020 The Inter Project Authors (SIL OFL 1.1). Modified as PhishGuard Sans.",
         1: "PhishGuard Sans",
         2: "Regular",
-        3: "PhishGuard Sans v0.400",
+        3: "PhishGuard Sans v0.500",
         4: "PhishGuard Sans Regular",
-        5: "Version 0.400",
+        5: "Version 0.500",
         6: "PhishGuardSans-Regular",
         10: (
             "Anti-phishing OpenType font using pure GSUB + COLRv0/CPALv0 tables. "
@@ -446,7 +451,8 @@ def build_fea(ctx: dict) -> str:
     # Official domains, shorteners and brand names
     for name in ("ASCII_ROOT", "ASCII_SUB", "OFF", "OSUB", "SHORT", "SHORT_START", "BRANDABLE", "BRAND_FROM",
                  "BRAND_START_FROM", "GOV_START_FROM", "LURE_START_FROM", "ROOT_GOES_ON", "HOST_GOES_ON",
-                 "WORD_END", "WORD_LETTER", "LABEL_CHAR"):
+                 "WORD_END", "WORD_LETTER", "LABEL_CHAR", "CARE", "CARE_START", "CARE_DIGIT", "CARE_EDGE",
+                 "ANY_BRAND"):
         cls(name, ctx[name.lower()])
 
     # Bare domains
@@ -977,7 +983,7 @@ def build_fea(ctx: dict) -> str:
         *head, last = domain
         before = " ".join(ci(c, "root") for c in head)
         target = f"{ci(last, 'root')}'"
-        rule = f"    sub {before} {target} by [{g[last.lower()]}.{dst} {g[last.upper()]}.{dst}];"
+        rule = f"    sub {before} {target} by {ci(last, dst)};"
         return [rule] if any_owner else [f"    ignore sub @ROOT_GOES_ON {before} {target};", rule]
 
     official = [d["domain"] for b in BRANDS["brands"] for d in b["domains"]]
@@ -1043,6 +1049,81 @@ def build_fea(ctx: dict) -> str:
             add(f"    ignore sub @WORD_LETTER {plain};")
         add(f"    sub {action};")
     add("} lk_brand;")
+    add("")
+    # 12c. "Check this" tier: cheap endings, long numbers, odd "vn" and a few words in the root domain. The hosts
+    # above are still .off here, so official and widely known sites are never touched.
+    care = BRANDS["care"]
+    add("lookup lk_known useExtension {")
+    add("    ignore sub @ASCII_ROOT' @HOST_GOES_ON;")
+    for domain in sorted(care["known_sites"] + ["127.0.0.1"], key=lambda x: (-len(x), x)):
+        lines.extend(exact_domain(domain, "off"))
+    add("} lk_known;")
+    add("")
+    add("lookup lk_known_back useExtension {")
+    add("    rsub @ASCII_ROOT' @OFF by @OFF;")
+    add("} lk_known_back;")
+    add("")
+    add("lookup lk_h_to_care {")
+    add("    sub @ASCII_ROOT by @CARE;")
+    add("} lk_h_to_care;")
+    add("")
+    add("lookup lk_h_care_skip {")  # changes nothing; it only moves past the matched digits
+    add("    sub @CARE_DIGIT by @CARE_DIGIT;")
+    add("} lk_h_care_skip;")
+    add("")
+    add("lookup lk_care_seed useExtension {")
+    seed = "lookup lk_h_to_care"
+    v, n = ci("v", "root"), ci("n", "root")
+    digits = "@CARE_DIGIT"
+    for number in care["plain_numbers"]:  # office365, 247sports
+        plain = [f"{g[c]}.root'" for c in number]
+        add(f"    ignore sub {digits} {' '.join(plain)};")
+        add(f"    ignore sub {' '.join(plain)} {digits};")
+        add(f"    sub {plain[0]} lookup lk_h_care_skip {' '.join(plain[1:])};")
+    add(f"    sub {digits}' {seed} {digits}' {seed} {digits}' {seed};")
+    for pair in care["betting_pairs"]:
+        add(f"    sub {g[pair[0]]}.root' {seed} {g[pair[1]]}.root' {seed};")
+    # vn next to a digit (baovn24, 88vn), or as a word of its own (vn-cm, shop-vn)
+    add(f"    sub {v}' {seed} {n}' {seed} {digits};")
+    add(f"    sub {digits} {v}' {seed} {n}' {seed};")
+    add(f"    ignore sub @WORD_LETTER {v}' {n}' @CARE_EDGE;")
+    add(f"    sub {v}' {seed} {n}' {seed} @CARE_EDGE;")
+    for word in sorted(care["words"], key=lambda x: (-len(x), x)):
+        add("    sub " + " ".join(f"{ci(c, 'root')}' {seed}" for c in word) + ";")
+    add("} lk_care_seed;")
+    add("")
+    add("lookup lk_care_fwd useExtension {")
+    add("    sub @CARE @ASCII_ROOT' by @CARE;")
+    add("} lk_care_fwd;")
+    add("")
+    # Popular .vn names with numbers are nearly all genuine (thethao247.vn, f88.vn): take the mark back
+    add("lookup lk_care_vn useExtension {")
+    dot_c, v_c, n_c = f"{g['.']}.care", ci("v", "care"), ci("n", "care")
+    add(f"    ignore sub {dot_c} {v_c} {n_c}' [@CARE @HOST_GOES_ON];")
+    add(f"    sub {dot_c} {v_c} {n_c}' by [{g['n']}.root {g['N']}.root];")
+    add("} lk_care_vn;")
+    add("")
+    add("lookup lk_care_vn_back useExtension {")
+    add("    rsub @CARE' @ASCII_ROOT by @ASCII_ROOT;")
+    add("} lk_care_vn_back;")
+    add("")
+    add("lookup lk_care_tld useExtension {")
+    add("    ignore sub @ASCII_ROOT' @HOST_GOES_ON;")
+    # Free hosting: everyone can publish there, so the name in front proves nothing
+    hosting = [x for x in MULTI_PART_ETLDS[MULTI_PART_ETLDS.index("vercel.app"):] if x not in care["paid_hosting"]]
+    for tld in sorted(care["endings"] + hosting, key=lambda x: (-len(x), x)):
+        *head, last = "." + tld
+        add(f"    sub {' '.join(ci(c, 'root') for c in head)} {ci(last, 'root')}' by [{g[last]}.care {g[last.upper()]}.care];")
+    add("} lk_care_tld;")
+    add("")
+    add("lookup lk_care_back useExtension {")
+    add("    rsub @ASCII_ROOT' @CARE by @CARE;")
+    add("} lk_care_back;")
+    add("")
+    add("lookup lk_care_start useExtension {")
+    add(f"    ignore sub [@CARE @CARE_START @ANY_BRAND @HOST_DANGER {at_uinfo}] @CARE';")
+    add("    sub @CARE' by @CARE_START;")
+    add("} lk_care_start;")
     add("")
     add("lookup lk_official_restore {")
     add("    sub @OFF by @ASCII_ROOT;")
@@ -1151,6 +1232,15 @@ def build_fea(ctx: dict) -> str:
         "lk_official",
         "lk_official_back",
         "lk_brand",
+        "lk_known",
+        "lk_known_back",
+        "lk_care_seed",
+        "lk_care_fwd",
+        "lk_care_vn",
+        "lk_care_vn_back",
+        "lk_care_tld",
+        "lk_care_back",
+        "lk_care_start",
         "lk_official_restore",
         "lk_short_start",
         "lk_homo_iso_mark",
@@ -1199,6 +1289,8 @@ def build_fea(ctx: dict) -> str:
                 add(f"    sub {bg}.{kind}_start by {badge(kind, 'brand')} {bg}.brand;")
         for bg in ctx["ascii_bases"]:
             add(f"    sub {bg}.short_start by {badge('short', 'short')} {bg}.short;")
+        for bg in ctx["ascii_bases"]:
+            add(f"    sub {bg}.care_start by {badge('care', 'care')} {bg}.care;")
         add(f"    sub {sl}.http_end by {sl}.proto_http {badge('http', 'proto_http')};")
         add(f"}} {feature};")
         add("")
@@ -1237,7 +1329,7 @@ def build_font() -> None:
         state: sorted({c for texts in BADGES.values() for k, text in texts.items() if k in kinds for c in f"[{text}]"})
         for state, kinds in {
             "danger": ("spoof", "idn", "homo", "ip"), "proto_http": ("http",),
-            "brand": ("brand", "gov", "lure"), "short": ("short",),
+            "brand": ("brand", "gov", "lure"), "short": ("short",), "care": ("care",),
         }.items()
     }
     for chars in badge_chars.values():
@@ -1452,6 +1544,9 @@ def build_font() -> None:
             make_variant(bg, f"{kind}_start", "bold", ink_idx=6, bg_idx=7)
     for bg in ascii_bases:
         make_variant(bg, "short_start", "bold", ink_idx=6, bg_idx=7)
+        make_variant(bg, "care_start", "bold", ink_idx=2, bg_idx=10)
+    for bg in dedup(ascii_bases + [gn[c] for c in badge_chars["care"]]):
+        make_variant(bg, "care", "bold", ink_idx=2, bg_idx=10)
 
     # Every glyph that can stand for a letter of a brand name
     red_as_latin: dict[str, list[str]] = {}
@@ -1619,6 +1714,11 @@ def build_font() -> None:
         "word_letter": [f"{bg}.{role}" for bg in ascii_letters_gns
                         for role in ("sub", "root", "brand", "brand_start", "gov_start", "lure_start", "danger")]
         + [f"{bg}.danger" for bg in latext_gns + nonlatin_host_gns],
+        "care": [f"{bg}.care" for bg in ascii_bases],
+        "care_start": [f"{bg}.care_start" for bg in ascii_bases],
+        "care_digit": [f"{bg}.root" for bg in digits_gns],
+        "care_edge": [f"{bg}.root" for bg in dedup(dot_gns + digits_gns + [gn["-"]]) if f"{bg}.root" in created_variants],
+        "any_brand": [f"{bg}.{x}" for bg in brand_bases for x in ("brand", "brand_start", "gov_start", "lure_start")],
         "bare_char": ascii_host_gns + latext_gns,
         "bare_auth": [f"{bg}.auth" for bg in ascii_host_gns + latext_gns],
         "ascii_auth": [f"{bg}.auth" for bg in ascii_bases],
