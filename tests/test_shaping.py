@@ -33,13 +33,13 @@ def classify_glyph(gname: str) -> str:
         return "sub"
     if gname.endswith(".root"):
         return "root"
-    if gname.endswith((".danger", ".puny_start", ".ip_start", ".homo_start")):
+    if gname.endswith((".danger", ".puny_start", ".ip_start", ".homo_start", ".idn_start")):
         return "danger"
     if gname.endswith(".path"):
         return "path"
     if "." in gname:
         suf = gname.split(".", 1)[1]
-        if suf in ("auth", "uinfo", "tld", "tld_end", "ip1", "ip2", "ip3", "ip4", "conf_only") or suf.endswith(("_al", "_ar")):
+        if suf in ("auth", "uinfo", "tld", "tld_end", "ip1", "ip2", "ip3", "ip4", "num", "hexn", "ux", "conf_only") or suf.endswith(("_al", "_ar")):
             return f"LEAKED:{suf}"
     return "prose"
 
@@ -242,8 +242,8 @@ def main() -> None:
     )
     assert_segments(
         font, order, "https://192.168",
-        [("https://", "proto_ok"), ("192.168", "root")],
-        "16d incomplete 2-octet host not IPv4",
+        [("https://", "proto_ok"), ("192.168", "danger")],
+        "16d short IPv4 (browsers read it as 192.0.0.168)",
     )
 
     # 17. Invisible / Trojan Source control chars (with PRESERVE_DEFAULT_IGNORABLES)
@@ -270,6 +270,66 @@ def main() -> None:
         "18 Vietnamese & English prose",
     )
 
+    ok, root, sub, path, bad, text = "proto_ok", "root", "sub", "path", "danger", "prose"
+    https = ("https://", ok)
+    for name, segments in [
+        # 21. Userinfo with any character browsers accept before "@"
+        ("21a userinfo with !", [https, ("vietcombank.com.vn!@", bad), ("evil.xyz", root), ("/otp", path)]),
+        ("21b userinfo with %2F", [https, ("google.com%2Flogin@", bad), ("evil.xyz", root), ("/", path)]),
+        ("21c userinfo with & and =", [https, ("vietcombank.com.vn&x=1@", bad), ("evil.xyz", root)]),
+        ("21d userinfo with quotes and brackets", [https, ("bank.vn\"'()[]{}<>^|`;+*~,$@", bad), ("evil.xyz", root)]),
+        ("21e userinfo with accents and dashes", [https, ("ngân-hàng.vn–@", bad), ("evil.xyz", root)]),
+        ("21f several @ signs", [https, ("bank.vn@x!@", bad), ("evil.xyz", root), ("/", path)]),
+        ("21g @ after the path starts is not userinfo", [https, ("google.com", root), ("/a!@evil.xyz", path)]),
+        # 22. Punctuation that browsers keep inside the host
+        ("22a comma in host", [https, ("vietcombank.com.vn,login.", sub), ("evil.xyz", root), ("/otp", path)]),
+        ("22b percent-encoded dot in host", [https, ("google.com%2elogin.", sub), ("evil.xyz", root), ("/", path)]),
+        ("22c punctuation before a dot", [https, ("google.com!.", sub), ("evil.xyz", root), ("/", path)]),
+        ("22d fraction slash in host", [https, ("google.com", sub), ("\u2044", bad), ("login.", sub), ("evil.xyz", root)]),
+        ("22e division slash in host", [https, ("google.com", sub), ("\u2215", bad), ("login.", sub), ("evil.xyz", root)]),
+        # 23. Ideographic dots separate labels
+        ("23a U+3002", [https, ("google.com", sub), ("\u3002", bad), ("evil.xyz", root), ("/", path)]),
+        ("23b U+FF0E", [https, ("google.com", sub), ("\uff0e", bad), ("evil.xyz", root), ("/", path)]),
+        ("23c U+FF61 as last dot", [https, ("google.com.", sub), ("evil", root), ("\uff61", bad), ("xyz", root)]),
+        ("23d ideographic full stop in prose", [("\u4f60\u597d\u3002\u518d\u89c1\u3002", text)]),
+        ("23e lone U+3002 (Chromium splits the run here)", [("\u3002", bad)]),
+        # 24. .vn suffixes from the Public Suffix List
+        ("24a .id.vn", [https, ("login.", sub), ("vietcombank.id.vn", root), ("/", path)]),
+        ("24b .io.vn", [https, ("vcb.io.vn", root)]),
+        ("24c province", [https, ("www.", sub), ("abc.hanoi.vn", root)]),
+        ("24d province with hyphen", [https, ("www.", sub), ("abc.baria-vungtau.vn", root)]),
+        ("24e label that only ends like a suffix", [https, ("a.", sub), ("myid.vn", root)]),
+        # 25. Accented Latin and look-alikes in the host
+        ("25a vietcombạnk.com", [https, ("vietcomb", root), ("ạ", bad), ("nk.com", root), ("/login", path)]),
+        ("25b accent in subdomain", [https, ("vietcomb", sub), ("ạ", bad), ("nk.com.vn.", sub), ("evil.top", root)]),
+        ("25c IPA g", [https, ("\u0261", bad), ("oogle.com", root), ("/", path)]),
+        ("25d dotless i", [https, ("paypa", root), ("\u0131", bad), (".com", root)]),
+        ("25e Vietnamese prose around a URL", [("Đăng nhập ", text), https, ("vcb.com.vn", root), (" nhé", text)]),
+        # 26. Hosts that browsers parse as IPv4
+        ("26a integer", [https, ("3107316997", bad), ("/admin", path)]),
+        ("26b hex", [https, ("0xb9dc6504", bad), ("/admin", path)]),
+        ("26c hex octets", [https, ("0xb9.0xdc.0x65.0x4", bad), (":80/", path)]),
+        ("26d after userinfo", [https, ("bank.vn@3107316997", bad), ("/", path)]),
+        ("26e digits then letters", [https, ("123abc.com", root)]),
+        ("26f numeric second-level label", [https, ("www.", sub), ("24.com", root)]),
+        ("26g 0x label is not last", [https, ("0x7f.org", root)]),
+        # 27. Trailing dots
+        ("27a FQDN dot", [https, ("evil.xyz", root), ("./login", path)]),
+        ("27b end of sentence", [("Xem ", text), https, ("evil.xyz", root), (".", path)]),
+        ("27c ellipsis", [https, ("evil.xyz", root), ("...", path)]),
+        ("27d after multi-part suffix", [https, ("a.", sub), ("vcb.com.vn", root), (".:443/", path)]),
+        # 28. Text that merely touches a URL stays clean
+        ("28a comma", [https, ("evil.xyz", root), (", nhé", text)]),
+        ("28b parentheses", [("(", text), https, ("evil.xyz", root), (").", text)]),
+        ("28c curly quotes", [("“", text), https, ("evil.xyz", root), ("”, nhé", text)]),
+        ("28d JavaScript", [("fetch('", text), https, ("a.com", root), ("').then(r)", text)]),
+        ("28e JSON", [("[\"", text), https, ("a.com", root), ("\",\"b.com\"]", text)]),
+        ("28f list of URLs", [https, ("a.com", root), (",", text), https, ("b.com", root)]),
+        ("28g HTML", [("<b>", text), https, ("a.com", root), ("</b>", text)]),
+        ("28h template literal", [https, ("a.com", root), ("${p}", text)]),
+    ]:
+        assert_segments(font, order, "".join(t for t, _ in segments), segments, name)
+
     # 19. ss01 diagnostic badge insertion
     def decode_glyph_names(text: str) -> str:
         shaped = shape_text(font, order, text, {"calt": True, "ss01": True})
@@ -287,6 +347,9 @@ def main() -> None:
         ("https://xn--pple-43d.com", "[IDN]xn--"),
         ("http://185.220.101.4/admin", "http://[NO-TLS][IP]185."),
         ("https://p\u0430ypal.com/login", "[HOMO]"),
+        ("https://vietcomb\u1ea1nk.com", "vietcomb[IDN]?nk.com"),
+        ("https://3107316997/", "https://[IP]3107316997/"),
+        ("https://vcb.vn!@evil.xyz", "vcb.vn!@[SPOOF]evil.xyz"),
     ]:
         rendered = decode_glyph_names(url)
         assert badge in rendered, f"FAIL [19 ss01 {badge}] got {rendered!r}"
