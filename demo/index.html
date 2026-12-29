@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PhishGuard Sans v0.1 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
+<title>PhishGuard Sans v0.2 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
 <style>
 @font-face {
   font-family: "PhishGuard Sans";
@@ -215,7 +215,7 @@ h1 small {
 }
 textarea.pg-sample {
   width: 100%;
-  min-height: 440px;
+  min-height: 540px;
   border: 1px solid var(--rule);
   border-radius: 10px;
   padding: 16px;
@@ -367,17 +367,17 @@ footer {
     </div>
     <nav class="downloads" aria-label="Download fonts">
       <a class="btn primary" href="../dist/PhishGuardSans.woff2" download="PhishGuardSans.woff2">
-        Tải WOFF2 <small>131 KB</small>
+        Tải WOFF2 <small>144 KB</small>
       </a>
       <a class="btn" href="../dist/PhishGuardSans.ttf" download="PhishGuardSans.ttf">
-        Tải TTF <small>796 KB</small>
+        Tải TTF <small>841 KB</small>
       </a>
       <a class="btn" href="../dist/OFL.txt" download="OFL.txt">OFL 1.1</a>
     </nav>
   </header>
 
   <div class="hero">
-    <h1>PhishGuard Sans<small>v0.1</small></h1>
+    <h1>PhishGuard Sans<small>v0.2</small></h1>
     <p class="lead">
       Trang này <strong>không có bất kỳ thẻ <code>&lt;script&gt;</code> nào</strong>.
       Mọi hiệu ứng làm nổi bật tên miền gốc (<code>eTLD+1</code>), làm mờ subdomain đánh lừa
@@ -409,7 +409,10 @@ https://auth.xn--pypal-4ve.com/login
 https://pаypal.com/login
 https://vietcombank.com.vn!@evil.xyz/otp
 https://vietcombạnk.com/login
-https://login.vietcombank.id.vn/otp
+https://vietcombank.vercel.app/login
+https://vietcornbank.com/otp
+https://paypaI.com/login
+https://bit.ly/3xYz
 http://185.220.101.4/admin
 https://3107316997/admin
 http://127.0.0.1:3000/test
@@ -418,13 +421,13 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
         <span><i class="sw" style="background:var(--blue-bg);border:1px solid var(--blue)"></i> Tên miền gốc thật (eTLD+1)</span>
         <span><i class="sw" style="background:#cbd5e1"></i> Subdomain / path làm mờ</span>
         <span><i class="sw" style="background:var(--red-bg);border:1px solid var(--red)"></i> Userinfo @ / Punycode / Homograph / IP thô</span>
-        <span><i class="sw" style="background:var(--amber-bg);border:1px solid var(--amber)"></i> Giao thức <code>http://</code> thiếu TLS</span>
+        <span><i class="sw" style="background:var(--amber-bg);border:1px solid var(--amber)"></i> <code>http://</code> thiếu TLS / tên thương hiệu ngoài trang chính thức / link rút gọn</span>
         <span><i class="sw" style="background:#dc2626"></i> Ký tự ẩn / Trojan Source (tùy engine)</span>
       </div>
     </div>
 
     <section>
-      <h2>6 kịch bản tấn công được xử lý ngay trong font</h2>
+      <h2>8 kịch bản tấn công được xử lý ngay trong font</h2>
       <div class="grid">
         <div class="card">
           <h3><span>Subdomain &amp; .com.vn spoofing</span> <span class="tag ok">eTLD+1</span></h3>
@@ -432,6 +435,23 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
           <div class="sample-box pg-sample">https://ebank.portal.vcb.com.vn/login</div>
           <div class="sample-box pg-sample">https://vcb.com.vn.verify.evil.top/otp</div>
           <div class="sample-box pg-sample">https://paypal.com.check.scam.co.uk/auth</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Nhái thương hiệu Việt</span> <span class="tag warn">BRAND?</span></h3>
+          <p>Tô cam tên 54 ngân hàng, ví, sàn, dịch vụ công khi nằm ngoài tên miền chính thức, kể cả viết <code>0</code> thay <code>o</code>, <code>rn</code> thay <code>m</code>. Màu cam nghĩa là nên kiểm tra lại, không phải chắc chắn lừa đảo.</p>
+          <div class="sample-box pg-sample">https://bcavneid.com</div>
+          <div class="sample-box pg-sample">https://vpbank.uudaikhachhang.com.vn/the</div>
+          <div class="sample-box pg-sample">https://vietcornbank.com/otp</div>
+          <div class="sample-box pg-sample">https://portal.vietcombank.com.vn/login</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Hosting miễn phí &amp; link rút gọn</span> <span class="tag warn">SHORT</span></h3>
+          <p>Ai cũng tạo được trang dưới <code>vercel.app</code>, <code>github.io</code>, <code>pages.dev</code>… nên cả tên đứng trước được tính là tên miền gốc. Link rút gọn che mất đích đến nên bị tô cam.</p>
+          <div class="sample-box pg-sample">https://vietcombank.vercel.app/login</div>
+          <div class="sample-box pg-sample">https://cuahang.github.io/uu-dai</div>
+          <div class="sample-box pg-sample">https://bit.ly/3xYz</div>
         </div>
 
         <div class="card">
@@ -451,10 +471,11 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
 
         <div class="card">
           <h3><span>Homograph Cyrillic / Greek / chữ có dấu</span> <span class="tag danger">HOMO</span></h3>
-          <p>Tô đỏ chữ <code>а</code> (Cyrillic U+0430) hoặc <code>аррӏе</code> giả dạng Latin, nhưng giữ nguyên chữ Nga thật như <em>Привет мир</em>.</p>
+          <p>Tô đỏ chữ <code>а</code> (Cyrillic U+0430) hoặc <code>аррӏе</code> giả dạng Latin, nhưng giữ nguyên chữ Nga thật như <em>Привет мир</em>. Trong tên miền, <code>I</code> hoa có chân, <code>l</code> có móc, <code>0</code> có gạch chéo.</p>
           <div class="sample-box pg-sample">https://pаypal.com/login</div>
           <div class="sample-box pg-sample">https://аррӏе.com/verify</div>
           <div class="sample-box pg-sample">https://vietcombạnk.com/login</div>
+          <div class="sample-box pg-sample">https://paypaI.com/login</div>
           <div class="sample-box pg-sample prose">Văn bản thật: Привет мир · Москва</div>
         </div>
 
@@ -495,7 +516,7 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
   font-feature-settings: "calt" 1;          /* Bật phát hiện phishing */
   white-space: nowrap;                      /* Bắt buộc: URL bị xuống dòng sẽ tô nhầm tên miền */
   overflow-x: auto;
-  /* font-feature-settings: "calt" 1, "ss01" 1;  Hiện thêm nhãn [SPOOF]/[IDN]/[IP]/[HOMO]/[NO-TLS] */
+  /* font-feature-settings: "calt" 1, "ss01" 1;  Hiện thêm nhãn [SPOOF]/[BRAND?]/[SHORT]/[IDN]/[IP]/[HOMO]/[NO-TLS] */
 }</code></pre>
   </section>
 
@@ -508,14 +529,15 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
         <li><strong>Ký tự nằm ngoài font:</strong> Chữ Hán, emoji hay khoảng trắng trong URL làm đứt run, phần đứng trước có thể bị tô xanh sai. Với <code>google.com。evil.xyz</code>, Chromium cũng cắt run nên chỉ dấu <code>。</code> được tô đỏ. Dấu nháy hoặc ngoặc đứng trước dấu chấm (<code>google.com').evil.xyz</code>) cũng vậy, vì trông giống hệt code <code>fetch('…').then()</code>.</li>
         <li><strong>Tách script run của trình duyệt:</strong> Chromium/Safari tách văn bản Latin và Cyrillic/Greek thành các run khác nhau khi shaping. PhishGuard xử lý điều này bằng pass phát hiện chuỗi ký tự Cyrillic/Greek thuần giả dạng Latin (<em>isolated confusable</em>), nhưng trade-off là các từ 1 chữ Nga như <code>а</code>/<code>с</code>/<code>о</code> đứng độc lập cũng có thể bị tô đỏ.</li>
         <li><strong>Ký tự default-ignorable:</strong> Đã ánh xạ đúng trong <code>cmap</code> và pass test HarfBuzz khi bật <code>PRESERVE_DEFAULT_IGNORABLES</code>, nhưng ở chế độ mặc định trình duyệt có thể tự thay bằng khoảng trắng rộng 0px.</li>
-        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List và 29 đuôi quốc tế phổ biến, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
+        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List 29 đuôi quốc tế phổ biến và 50 đuôi hosting miễn phí, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
+        <li><strong>Danh sách thương hiệu là danh sách tĩnh:</strong> Không có màu cam không có nghĩa là an toàn. Font không bắt được lỗi gõ thừa, thiếu chữ (<code>vietnamairslines.com</code>) và có thể báo nhầm trang đối tác hợp pháp có tên thương hiệu trong địa chỉ.</li>
         <li><strong>Chỉ áp dụng cho URL có scheme <code>http://</code> / <code>https://</code>:</strong> Không bắt các domain đứng trơn để tránh tô màu nhầm tên file như <code>report.pdf</code> hay phiên bản <code>v1.2.3</code>.</li>
       </ul>
     </div>
   </section>
 
   <footer>
-    <span>PhishGuard Sans v0.1 · 131 KB WOFF2 · 92 KB GSUB · 0 JS</span>
+    <span>PhishGuard Sans v0.2 · 144 KB WOFF2 · 120 KB GSUB · 0 JS</span>
     <span>Derived from Inter (SIL OFL 1.1)</span>
   </footer>
 </main>

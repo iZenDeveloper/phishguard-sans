@@ -9,12 +9,16 @@ Uses pure GSUB + COLRv0/CPALv0 tables derived from Inter (SIL OFL 1.1) to:
   - Flag Cyrillic/Greek homographs (both mixed-script single-run and isolated confusable runs)
   - Flag accented Latin letters, IPA look-alikes and symbols inside a host (IDN labels typed as Unicode)
   - Flag raw IPv4 hosts, incl. integer / hex / short forms (whitelisting 127.0.0.1), and insecure http:// schemes
+  - Flag Vietnamese brand names outside their official domains (src/brands.json) and link shorteners in amber
+  - Draw I, l and 0 with distinct shapes inside hosts
   - Reveal invisible / Trojan Source Bidi control characters as visible crimson [!] badges
-  - Provide optional ss01 diagnostic badges ([SPOOF], [IDN], [IP], [HOMOGRAPH], [NO-TLS])
+  - Provide optional ss01 diagnostic badges ([SPOOF], [IDN], [IP], [HOMO], [NO-TLS], [BRAND?], [SHORT])
 """
 
 from __future__ import annotations
 
+import itertools
+import json
 import shutil
 import unicodedata
 from pathlib import Path
@@ -37,6 +41,7 @@ ASSETS_DIR = ROOT / "assets"
 DIST_DIR = ROOT / "dist"
 BASE_VF = ASSETS_DIR / "Inter-VF.ttf"
 OFL_SRC = ASSETS_DIR / "OFL.txt"
+BRANDS = json.loads((ROOT / "src" / "brands.json").read_text(encoding="utf-8"))
 
 # Color palette (CPAL v0)
 PALETTE_HEX = [
@@ -96,6 +101,16 @@ MULTI_PART_ETLDS = [
     "com.br", "co.kr", "com.tw", "com.hk", "com.cn",
     "co.in", "co.id", "co.th", "com.my", "com.ph",
     "co.nz", "co.za", "com.tr", "com.mx",
+    # Free hosting: anyone can register a name under these (private section of the Public Suffix List)
+    "vercel.app", "vercel.dev", "vercel.run", "now.sh", "netlify.app", "pages.dev",
+    "workers.dev", "r2.dev", "trycloudflare.com", "github.io", "gitlab.io", "web.app",
+    "firebaseapp.com", "blogspot.com", "herokuapp.com", "onrender.com", "fly.dev", "deno.dev",
+    "up.railway.app", "replit.app", "repl.co", "surge.sh", "ngrok.io", "ngrok.app",
+    "ngrok-free.app", "ngrok-free.dev", "duckdns.org", "azurewebsites.net", "pythonanywhere.com", "streamlit.app",
+    "hf.space", "wixsite.com", "webflow.io", "framer.app", "framer.website", "square.site",
+    "myshopify.com", "carrd.co", "notion.site", "gitbook.io", "my.canva.site", "figma.site",
+    "lovable.app", "bolt.host", "base44.app", "softr.app", "typedream.app", "bubbleapps.io",
+    "csb.app", "manus.space",
 ]
 
 PATH_CHARS_STR = (
@@ -111,6 +126,15 @@ PATH_CHARS_STR = (
 HOST_PUNCT_CHARS = "!$&*+,;=%~"  # part of the host whenever more host text follows
 HOST_QUOTE_CHARS = "'\"()`{}"  # only between two letters/digits, so fetch('https://a.com').then() stays clean
 USERINFO_ONLY_CHARS = "<>[]^|"  # never valid in a host
+# Visual stand-ins inside brand names ("rn" for "m" is handled in brand_spellings)
+LOOKALIKES = {"o": "0", "l": "1iI", "i": "1lL", "e": "3", "a": "4", "s": "5", "g": "9q", "t": "7", "z": "2", "b": "8"}
+CYR_GRK_AS_LATIN = {
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "і": "i", "ј": "j", "ѕ": "s", "ӏ": "l",
+    "α": "a", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x",
+}
+# Inter's disambiguation alternates (ss02), used wherever a host is drawn
+DISTINCT_SHAPES = {"I": "I.1", "l": "l.ss02", "0": "zero.slash"}
+
 UNICODE_QUOTE_CHARS = "\u00ab\u00bb\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2039\u203a"
 
 # Browsers normalize these to "." before resolving the host (UTS #46). Inter has no glyph for them.
@@ -163,7 +187,7 @@ def instantiate_and_subset(axes: dict[str, float], unicodes: list[int]) -> TTFon
     opts.name_languages = ["*"]
     opts.glyph_names = False
     subsetter = Subsetter(options=opts)
-    subsetter.populate(unicodes=unicodes)
+    subsetter.populate(unicodes=unicodes, glyphs=list(DISTINCT_SHAPES.values()))
     subsetter.subset(static)
     return static
 
@@ -305,9 +329,9 @@ def update_name_table(font: TTFont) -> None:
         0: "Copyright 2020 The Inter Project Authors (SIL OFL 1.1). Modified as PhishGuard Sans.",
         1: "PhishGuard Sans",
         2: "Regular",
-        3: "PhishGuard Sans v0.100",
+        3: "PhishGuard Sans v0.200",
         4: "PhishGuard Sans Regular",
-        5: "Version 0.100",
+        5: "Version 0.200",
         6: "PhishGuardSans-Regular",
         10: (
             "Anti-phishing OpenType font using pure GSUB + COLRv0/CPALv0 tables. "
@@ -325,6 +349,23 @@ def update_name_table(font: TTFont) -> None:
         n for n in name_tbl.names
         if not (n.platformID == 1 and n.nameID in (1, 2, 4, 6))
     ]
+
+
+def base_letter(ch: str) -> str | None:
+    """Latin letter that an accented or Cyrillic/Greek character stands in for (ạ -> a, đ -> d, а -> a)."""
+    low = ch.lower()
+    if low in CYR_GRK_AS_LATIN:
+        return CYR_GRK_AS_LATIN[low]
+    special = {"đ": "d", "ı": "i", "ɡ": "g", "ł": "l", "ø": "o", "ƀ": "b", "ɑ": "a"}
+    if low in special:
+        return special[low]
+    dec = unicodedata.normalize("NFD", low)
+    return dec[0] if len(dec) > 1 and "a" <= dec[0] <= "z" else None
+
+
+def brand_spellings(token: str) -> list[str]:
+    """The token itself plus every way to write its m's as "rn"."""
+    return ["".join(p) for p in itertools.product(*[("m", "rn") if c == "m" else (c,) for c in token])]
 
 
 def build_fea(ctx: dict) -> str:
@@ -369,6 +410,11 @@ def build_fea(ctx: dict) -> str:
     cls("PATH_ALL", ctx["path_all"])
     cls("AUTH_PATHABLE", ctx["auth_pathable"])
     cls("PATH_FROM_AUTH", ctx["path_from_auth"])
+
+    # Official domains, shorteners and brand names
+    for name in ("ASCII_ROOT", "ASCII_SUB", "OFF", "OSUB", "SHORT", "SHORT_START", "BRANDABLE", "BRAND_FROM",
+                 "BRAND", "BRAND_START", "ROOT_START", "HOST_GOES_ON", "WORD_START", "WORD_LETTER", "RED_LETTER"):
+        cls(name, ctx[name.lower()])
 
     # IPv4 classes
     cls("DIGIT_AUTH", ctx["digit_auth"])
@@ -676,13 +722,13 @@ def build_fea(ctx: dict) -> str:
     add("lookup lk_multipart_etld useExtension {")
     for etld in MULTI_PART_ETLDS:
         parts = etld.split(".")
-        assert len(parts) == 2
-        sld, tld = parts
+        *labels, tld = parts
         seq: list[str] = ["@DOT_AUTH"]
-        for ch in sld:
-            pair = " ".join(dedup([f"{g[ch.lower()]}.auth", f"{g[ch.upper()]}.auth"]))
-            seq.append(f"[{pair}]' lookup lk_h_auth_to_tld")
-        seq.append("@DOT_AUTH' lookup lk_h_auth_to_tld")
+        for label in labels:
+            for ch in label:
+                pair = " ".join(dedup([f"{g[ch.lower()]}.auth", f"{g[ch.upper()]}.auth"]))
+                seq.append(f"[{pair}]' lookup lk_h_auth_to_tld")
+            seq.append("@DOT_AUTH' lookup lk_h_auth_to_tld")
         for idx, ch in enumerate(tld):
             suf = "tld_end" if idx == len(tld) - 1 else "tld"
             seq.append(f"[{g[ch.lower()]}.{suf} {g[ch.upper()]}.{suf}]")
@@ -740,6 +786,76 @@ def build_fea(ctx: dict) -> str:
     add("lookup lk_homo_mixed_finalize {")
     add("    sub @PROP_BACK_SRC by @PROP_BACK_DST;")
     add("} lk_homo_mixed_finalize;")
+    add("")
+
+    # 12b. Brand names. Hosts under an official domain are taken out first (.off / .osub), then every brand
+    # name left in the host turns amber.
+    def ci(ch: str, *suffixes: str) -> str:
+        return "[" + " ".join(dedup([f"{g[c]}.{x}" for c in (ch.lower(), ch.upper()) for x in suffixes])) + "]"
+
+    def exact_domain(domain: str, dst: str, any_owner: bool = False) -> str:
+        """Rule that marks the last glyph of a root domain; a backward pass spreads the mark."""
+        *head, last = domain
+        before = " ".join(ci(c, "root") for c in head)
+        start = "" if any_owner else "@ROOT_START "
+        return f"    sub {start}{before} {ci(last, 'root')}' by [{g[last.lower()]}.{dst} {g[last.upper()]}.{dst}];"
+
+    official = [d["domain"] for b in BRANDS["brands"] for d in b["domains"]]
+    add("lookup lk_official useExtension {")
+    add("    ignore sub @ASCII_ROOT' @HOST_GOES_ON;")
+    for domain in official:
+        add(exact_domain(domain, "off"))
+    for entry in BRANDS["official_suffixes"]:
+        add(exact_domain("." + entry["suffix"], "off", any_owner=True))
+    for domain in BRANDS["shorteners"]:
+        add(exact_domain(domain, "short"))
+    add("} lk_official;")
+    add("")
+    add("lookup lk_official_back useExtension {")
+    add("    rsub @ASCII_ROOT' @OFF by @OFF;")
+    add("    rsub @ASCII_SUB' [@OFF @OSUB] by @OSUB;")
+    add("    rsub @ASCII_ROOT' @SHORT by @SHORT;")
+    add("} lk_official_back;")
+    add("")
+    add("lookup lk_h_to_brand {")
+    add("    sub @BRANDABLE by @BRAND_FROM;")
+    add("} lk_h_to_brand;")
+    add("")
+    for letter, glyphs in ctx["letter_plain"].items():
+        cls(f"P_{letter}", glyphs)
+        cls(f"L_{letter}", ctx["letter_loose"][letter])
+    hyphen = f"[{g['-']}.sub {g['-']}.root]"
+    rules: list[tuple[str, str]] = []
+    for brand in BRANDS["brands"]:
+        for token in brand["tokens"]:
+            rules += [(spelling, brand["match"]) for spelling in brand_spellings(token)]
+    add("lookup lk_brand useExtension {")
+    for word, match in sorted(rules, key=lambda x: (-len(x[0]), x[0])):
+        kind = "L" if len(word) >= 4 else "P"  # look-alikes in 3-letter names would match too much
+        seq = [hyphen if c == "-" else f"@{kind}_{c}" for c in word]
+        plain = " ".join(f"{x}'" for x in seq)
+        action = " ".join(f"{x}' lookup lk_h_to_brand" for x in seq)
+        if match == "edge":
+            add(f"    sub @WORD_START {action};")
+        if match == "word":
+            add(f"    ignore sub @WORD_LETTER {plain};")
+        if match in ("edge", "word"):
+            add(f"    ignore sub {plain} @WORD_LETTER;")
+        add(f"    sub {action};")
+    add("} lk_brand;")
+    add("")
+    add("lookup lk_official_restore {")
+    add("    sub @OFF by @ASCII_ROOT;")
+    add("    sub @OSUB by @ASCII_SUB;")
+    add("} lk_official_restore;")
+    add("")
+    add("lookup lk_brand_start useExtension {")
+    add("    ignore sub [@BRAND @BRAND_START] @BRAND';")
+    add("    ignore sub [@BRAND @BRAND_START] @RED_LETTER @BRAND';")
+    add("    sub @BRAND' by @BRAND_START;")
+    add("    ignore sub [@SHORT @SHORT_START] @SHORT';")
+    add("    sub @SHORT' by @SHORT_START;")
+    add("} lk_brand_start;")
     add("")
 
     # 13. Homograph isolated confusable runs (handles Chromium/Safari script-run splitting!)
@@ -824,6 +940,11 @@ def build_fea(ctx: dict) -> str:
         "lk_homo_mixed_fwd",
         "lk_homo_mixed_bwd",
         "lk_homo_mixed_finalize",
+        "lk_official",
+        "lk_official_back",
+        "lk_brand",
+        "lk_official_restore",
+        "lk_brand_start",
         "lk_homo_iso_mark",
         "lk_homo_iso_fwd",
         "lk_homo_iso_bwd",
@@ -859,6 +980,12 @@ def build_fea(ctx: dict) -> str:
         add(f"    sub {dg}.ip_start by {badge_d('[IP]')} {dg}.danger;")
     for hg in ctx["nonlatin_base_list"]:
         add(f"    sub {hg}.homo_start by {badge_d('[HOMO]')} {hg}.danger;")
+    for bg in ctx["brand_bases"]:
+        badge = " ".join(f"{g[c]}.brand" for c in "[BRAND?]")
+        add(f"    sub {bg}.brand_start by {badge} {bg}.brand;")
+    for bg in ctx["ascii_bases"]:
+        badge = " ".join(f"{g[c]}.short" for c in "[SHORT]")
+        add(f"    sub {bg}.short_start by {badge} {bg}.short;")
     for ig in ctx["idn_base_list"]:
         add(f"    sub {ig}.idn_start by {badge_d('[IDN]')} {ig}.danger;")
     add(f"    lookup lk_ss01_no_tls {{")
@@ -975,6 +1102,7 @@ def build_font() -> None:
     colr_layers: dict[str, list[LayerRecord]] = {}
     created_variants: set[str] = set()
     bold_outline: dict[str, str] = {}
+    distinct = {gn[c]: alt for c, alt in DISTINCT_SHAPES.items()}
 
     def make_variant(
         base_gn: str,
@@ -987,6 +1115,8 @@ def build_font() -> None:
         if name in created_variants:
             return name
         created_variants.add(name)
+        if ink_idx is not None and suffix not in ("proto_ok", "proto_http", "path"):
+            base_gn = distinct.get(base_gn, base_gn)
         # One outline per weight; every other variant is a composite of it, which keeps the font small
         if weight != "bold":
             alias_glyph(reg, base_gn, name)
@@ -1070,6 +1200,35 @@ def build_font() -> None:
     idn_red_gns = idn_gns + idot_gns
     idn_start = [make_variant(bg, "idn_start", "bold", ink_idx=4, bg_idx=5) for bg in idn_red_gns]
     idn_danger = [f"{bg}.danger" for bg in idn_red_gns]
+
+    # Official-domain states and amber brand / shortener glyphs
+    ascii_bases = ascii_host_gns + [gn["."]]
+    brand_bases = ascii_letters_gns + digits_gns + [gn["-"]]
+    for bg in ascii_bases:
+        make_variant(bg, "off", "reg")
+        make_variant(bg, "osub", "reg")
+    for bg in ascii_bases + [gn[c] for c in "[]"]:
+        make_variant(bg, "short", "bold", ink_idx=6, bg_idx=7)
+    for bg in brand_bases + [gn[c] for c in "[]?"]:
+        make_variant(bg, "brand", "bold", ink_idx=6, bg_idx=7)
+    for bg in brand_bases:
+        make_variant(bg, "brand_start", "bold", ink_idx=6, bg_idx=7)
+    for bg in ascii_bases:
+        make_variant(bg, "short_start", "bold", ink_idx=6, bg_idx=7)
+
+    # Every glyph that can stand for a letter of a brand name
+    red_as_latin: dict[str, list[str]] = {}
+    for cp in sorted(cmap):
+        letter = base_letter(chr(cp)) if cp >= 0x80 else None
+        if letter and cmap[cp] in (idn_set | set(nonlatin_host_gns)):
+            red_as_latin.setdefault(letter, []).append(f"{cmap[cp]}.danger")
+    letter_plain: dict[str, list[str]] = {}
+    letter_loose: dict[str, list[str]] = {}
+    for c in "abcdefghijklmnopqrstuvwxyz":
+        def roles(chars: str) -> list[str]:
+            return [f"{gn[x]}.{role}" for x in chars for role in ("sub", "root")]
+        letter_plain[c] = dedup(roles(c + c.upper()) + red_as_latin.get(c, []))
+        letter_loose[c] = dedup(roles(c + c.upper() + LOOKALIKES.get(c, "")) + red_as_latin.get(c, []))
 
     # Mixed-script propagation markers (preserve .sub vs .root for non-nonlatin restoration!)
     nonlatin_set = set(nonlatin_host_gns)
@@ -1194,6 +1353,27 @@ def build_font() -> None:
         "host_and_dot_danger": [f"{bg}.danger" for bg in host_and_dot],
         "idn_base_list": idn_red_gns,
         "idots": idot_gns,
+        "ascii_bases": ascii_bases,
+        "brand_bases": brand_bases,
+        "letter_plain": letter_plain,
+        "letter_loose": letter_loose,
+        "ascii_root": [f"{bg}.root" for bg in ascii_bases],
+        "ascii_sub": [f"{bg}.sub" for bg in ascii_bases],
+        "off": [f"{bg}.off" for bg in ascii_bases],
+        "osub": [f"{bg}.osub" for bg in ascii_bases],
+        "short": [f"{bg}.short" for bg in ascii_bases],
+        "short_start": [f"{bg}.short_start" for bg in ascii_bases],
+        "brandable": [f"{bg}.{role}" for role in ("sub", "root") for bg in brand_bases],
+        "brand_from": [f"{bg}.brand" for bg in brand_bases] * 2,
+        "brand": [f"{bg}.brand" for bg in brand_bases],
+        "brand_start": [f"{bg}.brand_start" for bg in brand_bases],
+        "root_start": [f"{gn['/']}.proto_ok", f"{gn['/']}.proto_http", f"{gn['@']}.uinfo"] + [sub_of(bg) for bg in dot_gns],
+        "host_goes_on": dedup([root_of(bg) for bg in host_and_dot]),
+        "word_start": [f"{gn['/']}.proto_ok", f"{gn['/']}.proto_http", f"{gn['@']}.uinfo"]
+        + dedup([f(bg) for bg in dot_gns + digits_gns + [gn["-"], gn["_"]] for f in (sub_of, root_of)]),
+        "word_letter": [f"{bg}.{role}" for bg in ascii_letters_gns for role in ("sub", "root", "brand", "danger")]
+        + [f"{bg}.danger" for bg in latext_gns + nonlatin_host_gns],
+        "red_letter": [f"{bg}.danger" for bg in latext_gns + nonlatin_host_gns],
         "base_any": base_any,
         "idn_danger": idn_danger,
         "idn_start": idn_start,

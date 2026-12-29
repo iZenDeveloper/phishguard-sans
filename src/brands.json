@@ -1,0 +1,834 @@
+{
+ "_readme": [
+  "Vietnamese brands that PhishGuard Sans marks amber ([BRAND?]) when the name shows up outside an official domain.",
+  "match: any = anywhere in a label; edge = at the start or end of a word; word = a whole word (words end at any non-letter).",
+  "domains: hosts under these domains are never marked. Add one only with a source that names it as official.",
+  "source_type: official = the brand's own site or report; government; wikipedia; third-party."
+ ],
+ "official_suffixes": [
+  {
+   "suffix": "gov.vn",
+   "source": "https://lsvn.vn/canh-bao-website-gia-mao-he-thong-dinh-danh-dien-tu-vneid-de-lua-dao-a182388.html"
+  }
+ ],
+ "brands": [
+  {
+   "name": "Vietcombank",
+   "tokens": [
+    "vietcombank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vietcombank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Agribank",
+   "tokens": [
+    "agribank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "agribank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "BIDV",
+   "tokens": [
+    "bidv"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "bidv.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "VietinBank",
+   "tokens": [
+    "vietinbank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vietinbank.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Techcombank",
+   "tokens": [
+    "techcombank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "techcombank.com",
+     "source": "https://techcombank.com/thong-tin/blog/ngan-hang-uy-tin",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "MB",
+   "tokens": [
+    "mbbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "mbbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "VPBank",
+   "tokens": [
+    "vpbank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vpbank.com.vn",
+     "source": "https://www.vpbank.com.vn/tin-tuc/tin-vpbank/2021/ds-cac-website-va-fanpage-do-vpbank-van-hanh-va-quan-ly",
+     "source_type": "official"
+    },
+    {
+     "domain": "vpbanks.com.vn",
+     "source": "https://static2.vietstock.vn/data/OTC/2024/BCTN/VN/VPBankS_Baocaothuongnien_2024.pdf",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "ACB",
+   "tokens": [
+    "acb"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "acb.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "SHB",
+   "tokens": [
+    "shb"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "shb.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "HDBank",
+   "tokens": [
+    "hdbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "hdbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "VIB",
+   "tokens": [
+    "vib"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "vib.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "SeABank",
+   "tokens": [
+    "seabank"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "seabank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "TPBank",
+   "tokens": [
+    "tpbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "tpb.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "MSB",
+   "tokens": [
+    "msb"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "msb.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "LPBank",
+   "tokens": [
+    "lpbank"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "lpbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "OCB",
+   "tokens": [
+    "ocb"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "ocb.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Sacombank",
+   "tokens": [
+    "sacombank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "sacombank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Eximbank",
+   "tokens": [
+    "eximbank"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "eximbank.com.vn",
+     "source": "https://media.eximbank.com.vn/exim/files/Eximbank-Camnangnhandienvaphongchongluadaotructuyen.pdf",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Nam A Bank",
+   "tokens": [
+    "namabank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "namabank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "NCB",
+   "tokens": [
+    "ncb"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "ncb-bank.vn",
+     "source": "https://www.ncb-bank.vn/en/news/alert-an-increase-in-counterfeit-websites-for-banks-e-commerce-platforms-and-public-service-portals-n61245",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "ABBANK",
+   "tokens": [
+    "abbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "abbank.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "PVcomBank",
+   "tokens": [
+    "pvcombank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "pvcombank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Bac A Bank",
+   "tokens": [
+    "bacabank",
+    "baca-bank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "baca-bank.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "VietBank",
+   "tokens": [
+    "vietbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "vietbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "BVBank",
+   "tokens": [
+    "bvbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "bvbank.net.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "VietABank",
+   "tokens": [
+    "vietabank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vietabank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "PGBank",
+   "tokens": [
+    "pgbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "pgbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Kienlongbank",
+   "tokens": [
+    "kienlongbank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "kienlongbank.com",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Saigonbank",
+   "tokens": [
+    "saigonbank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "saigonbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "BAOVIET Bank",
+   "tokens": [
+    "baovietbank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "baovietbank.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "GPBank",
+   "tokens": [
+    "gpbank"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "gpbank.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "MBV",
+   "tokens": [
+    "mbv"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "mbv.com.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "Vikki Bank",
+   "tokens": [
+    "vikkibank"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vikkibank.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "VBSP",
+   "tokens": [
+    "vbsp"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "vbsp.org.vn",
+     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
+     "source_type": "wikipedia"
+    }
+   ]
+  },
+  {
+   "name": "MoMo",
+   "tokens": [
+    "momo"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "momo.vn",
+     "source": "https://www.momo.vn/blog/hieu-nham-ve-momo-c198dt2875",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Zalopay",
+   "tokens": [
+    "zalopay"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "zalopay.vn",
+     "source": "https://vnba.org.vn/vi/vnba/member/cong-ty-co-phan-zion--zalopay-57.htm",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "VNPAY",
+   "tokens": [
+    "vnpay"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vnpay.vn",
+     "source": "https://congty.vnpay.vn/documents/Hợp đồng VnPayment 14_12_2016.pdf",
+     "source_type": "official"
+    },
+    {
+     "domain": "vivnpay.vn",
+     "source": "https://vidientu-static.vnpay.vn/mobile-terms-en.html",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Shopee",
+   "tokens": [
+    "shopee"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "shopee.vn",
+     "source": "https://shopee.vn/blog/?p=30935",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Lazada",
+   "tokens": [
+    "lazada"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "lazada.vn",
+     "source": "https://www.lazada.vn/llms.txt",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Tiki",
+   "tokens": [
+    "tiki"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "tiki.vn",
+     "source": "https://tapchicongthuong.vn/hang-loat-website-lon-bi-gia-mao--nguoi-dan-can-can-trong-117062.htm",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "Điện Máy Xanh",
+   "tokens": [
+    "dienmayxanh"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "dienmayxanh.com",
+     "source": "https://www.dienmayxanh.com/kinh-nghiem-hay/canh-bao-gia-mao-dien-may-xanh-1123837",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Thế Giới Di Động",
+   "tokens": [
+    "thegioididong"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "thegioididong.com",
+     "source": "https://www.thegioididong.com/tin-tuc/hang-tram-ten-mien-lua-dao-bi-chan-trong-3-thang-1500603",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "FPT Shop",
+   "tokens": [
+    "fptshop"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "fptshop.com.vn",
+     "source": "https://fptshop.com.vn/tin-tuc/thu-thuat/3-cach-tra-cuu-van-don-viettel-post-cuc-nhanh-chong-va-chinh-xac-136483",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "GHTK",
+   "tokens": [
+    "giaohangtietkiem",
+    "ghtk"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "ghtk.vn",
+     "source": "https://ghtk.vn/tin-cho-nha-ban/tong-hop-cac-hinh-thuc-mao-danh-ghtk-nham-chiem-doat-tai-san/",
+     "source_type": "official"
+    },
+    {
+     "domain": "giaohangtietkiem.vn",
+     "source": "https://ghtk.vn/tin-cho-nha-ban/ghtk-canh-bao-cac-hinh-thuc-lua-dao/",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "GHN",
+   "tokens": [
+    "ghn"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "ghn.vn",
+     "source": "https://lock.pub/vi/blog/yamato-sagawa-phishing",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "Viettel Post",
+   "tokens": [
+    "viettelpost"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "viettelpost.com.vn",
+     "source": "https://viettelstore.vn/tin-tuc/huong-dan-cach-tra-cuu-don-hang-viettel-post",
+     "source_type": "third-party"
+    },
+    {
+     "domain": "viettelpost.vn",
+     "source": "https://www.bigseller.com/blog/articleDetails/tra-cuu-don-hang-viettel-post.3420.htm",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "Vietnam Post",
+   "tokens": [
+    "vietnampost"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vietnampost.vn",
+     "source": "https://vietnamnet.vn/canh-giac-hanh-vi-gia-danh-nhan-vien-giao-hang-buu-dien-de-lua-dao-2349442.html",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "EVN",
+   "tokens": [
+    "evn"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "evn.com.vn",
+     "source": "https://moit.gov.vn/tin-tuc/thong-bao/canh-bao-trang-web-gia-mao-thuong-hieu-nhan-hieu-evn.html",
+     "source_type": "government"
+    },
+    {
+     "domain": "evnhanoi.vn",
+     "source": "https://cafef.vn/muon-kieu-mao-danh-nganh-dien-luc-de-lua-dao-khach-hang-188260911160010301.chn",
+     "source_type": "third-party"
+    },
+    {
+     "domain": "evnhanoi.com.vn",
+     "source": "https://en.evn.com.vn/d6/news/Customer-support-centrals-9-144-98.aspx",
+     "source_type": "official"
+    },
+    {
+     "domain": "evnhcmc.vn",
+     "source": "https://nhandan.vn/ocop/evnhcmc-khuyen-cao-nan-lua-dao-khi-sap-xep-sap-nhap-cac-don-vi-truc-thuoc-post890405.html",
+     "source_type": "third-party"
+    },
+    {
+     "domain": "evnspc.vn",
+     "source": "https://en.evn.com.vn/d6/news/Customer-support-centrals-9-144-98.aspx",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Vietnam Airlines",
+   "tokens": [
+    "vietnamairlines"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vietnamairlines.com",
+     "source": "https://moc.gov.vn/vn/tin-tuc/1268/94612/vietnam-airlines-khuyen-nghi-hanh-khach-nang-cao-canh-giac-voi-cac-hinh-thuc-gia-mao-tren-khong-gian-mang-mua-cao-diem-he.aspx",
+     "source_type": "government"
+    }
+   ]
+  },
+  {
+   "name": "Vietjet",
+   "tokens": [
+    "vietjet"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vietjetair.com",
+     "source": "https://www.vietjetair.com/en/pages/experience-in-avoiding-scams-when-buying-airline-tickets-online-1716516073857",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "VNeID",
+   "tokens": [
+    "vneid"
+   ],
+   "match": "any",
+   "domains": []
+  },
+  {
+   "name": "Cổng Dịch vụ công",
+   "tokens": [
+    "dichvucong"
+   ],
+   "match": "any",
+   "domains": []
+  },
+  {
+   "name": "Bảo hiểm xã hội",
+   "tokens": [
+    "baohiemxahoi"
+   ],
+   "match": "any",
+   "domains": []
+  },
+  {
+   "name": "Bộ Công an",
+   "tokens": [
+    "bocongan"
+   ],
+   "match": "any",
+   "domains": []
+  }
+ ],
+ "needs_review": [
+  {
+   "item": "token vcb + vcb.com.vn",
+   "why": "'vcb' is common in phishing, but no source confirms who owns vcb.com.vn, so neither is used yet"
+  },
+  {
+   "item": "token vnpost + vnpost.vn",
+   "why": "vnpost.vn not confirmed; the source found names vietnampost.vn"
+  },
+  {
+   "item": "shopee / lazada country sites (shopee.co.th, lazada.sg, ...)",
+   "why": "marked amber for now; not confirmed one by one"
+  },
+  {
+   "item": "subsidiaries that carry a bank's name (insurance, securities, leasing)",
+   "why": "marked amber unless listed; only vpbanks.com.vn is confirmed"
+  },
+  {
+   "item": "SCB",
+   "why": "left out: Siam Commercial Bank (Thailand) uses the same name"
+  }
+ ],
+ "shorteners": [
+  "bit.ly",
+  "tinyurl.com",
+  "tiny.cc",
+  "t.co",
+  "t.ly",
+  "s.id",
+  "is.gd",
+  "v.gd",
+  "ow.ly",
+  "rb.gy",
+  "cutt.ly",
+  "goo.gl",
+  "rebrand.ly",
+  "shorturl.at",
+  "ouo.io",
+  "bom.so",
+  "bom.to",
+  "by.com.vn",
+  "megaurl.in",
+  "shrtfly.com"
+ ]
+}
