@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -35,11 +36,15 @@ def classify_glyph(gname: str) -> str:
         return "root"
     if gname.endswith((".danger", ".puny_start", ".ip_start", ".homo_start", ".idn_start")):
         return "danger"
+    if gname.endswith((".brand", ".brand_start")):
+        return "brand"
+    if gname.endswith((".short", ".short_start")):
+        return "short"
     if gname.endswith(".path"):
         return "path"
     if "." in gname:
         suf = gname.split(".", 1)[1]
-        if suf in ("auth", "uinfo", "tld", "tld_end", "ip1", "ip2", "ip3", "ip4", "num", "hexn", "ux", "conf_only") or suf.endswith(("_al", "_ar")):
+        if suf in ("auth", "uinfo", "tld", "tld_end", "ip1", "ip2", "ip3", "ip4", "num", "hexn", "ux", "off", "osub", "conf_only") or suf.endswith(("_al", "_ar")):
             return f"LEAKED:{suf}"
     return "prose"
 
@@ -271,6 +276,7 @@ def main() -> None:
     )
 
     ok, root, sub, path, bad, text = "proto_ok", "root", "sub", "path", "danger", "prose"
+    brand, short = "brand", "short"
     https = ("https://", ok)
     for name, segments in [
         # 21. Userinfo with any character browsers accept before "@"
@@ -282,7 +288,7 @@ def main() -> None:
         ("21f several @ signs", [https, ("bank.vn@x!@", bad), ("evil.xyz", root), ("/", path)]),
         ("21g @ after the path starts is not userinfo", [https, ("google.com", root), ("/a!@evil.xyz", path)]),
         # 22. Punctuation that browsers keep inside the host
-        ("22a comma in host", [https, ("vietcombank.com.vn,login.", sub), ("evil.xyz", root), ("/otp", path)]),
+        ("22a comma in host", [https, ("vietcombank", brand), (".com.vn,login.", sub), ("evil.xyz", root), ("/otp", path)]),
         ("22b percent-encoded dot in host", [https, ("google.com%2elogin.", sub), ("evil.xyz", root), ("/", path)]),
         ("22c punctuation before a dot", [https, ("google.com!.", sub), ("evil.xyz", root), ("/", path)]),
         ("22d fraction slash in host", [https, ("google.com", sub), ("\u2044", bad), ("login.", sub), ("evil.xyz", root)]),
@@ -294,14 +300,14 @@ def main() -> None:
         ("23d ideographic full stop in prose", [("\u4f60\u597d\u3002\u518d\u89c1\u3002", text)]),
         ("23e lone U+3002 (Chromium splits the run here)", [("\u3002", bad)]),
         # 24. .vn suffixes from the Public Suffix List
-        ("24a .id.vn", [https, ("login.", sub), ("vietcombank.id.vn", root), ("/", path)]),
+        ("24a .id.vn", [https, ("login.", sub), ("cuahang.id.vn", root), ("/", path)]),
         ("24b .io.vn", [https, ("vcb.io.vn", root)]),
         ("24c province", [https, ("www.", sub), ("abc.hanoi.vn", root)]),
         ("24d province with hyphen", [https, ("www.", sub), ("abc.baria-vungtau.vn", root)]),
         ("24e label that only ends like a suffix", [https, ("a.", sub), ("myid.vn", root)]),
         # 25. Accented Latin and look-alikes in the host
-        ("25a vietcombạnk.com", [https, ("vietcomb", root), ("ạ", bad), ("nk.com", root), ("/login", path)]),
-        ("25b accent in subdomain", [https, ("vietcomb", sub), ("ạ", bad), ("nk.com.vn.", sub), ("evil.top", root)]),
+        ("25a vietcombạnk.com", [https, ("vietcomb", brand), ("ạ", bad), ("nk", brand), (".com", root), ("/login", path)]),
+        ("25b accent in subdomain", [https, ("vietcomb", brand), ("ạ", bad), ("nk", brand), (".com.vn.", sub), ("evil.top", root)]),
         ("25c IPA g", [https, ("\u0261", bad), ("oogle.com", root), ("/", path)]),
         ("25d dotless i", [https, ("paypa", root), ("\u0131", bad), (".com", root)]),
         ("25e Vietnamese prose around a URL", [("Đăng nhập ", text), https, ("vcb.com.vn", root), (" nhé", text)]),
@@ -327,8 +333,56 @@ def main() -> None:
         ("28f list of URLs", [https, ("a.com", root), (",", text), https, ("b.com", root)]),
         ("28g HTML", [("<b>", text), https, ("a.com", root), ("</b>", text)]),
         ("28h template literal", [https, ("a.com", root), ("${p}", text)]),
+        # 29. Brand names outside their official domains (most hosts below come from public phishing warnings)
+        ("29a brand as subdomain", [https, ("vpbank", brand), (".", sub), ("uudaikhachhang-chamsocthetructuyen.com.vn", root)]),
+        ("29b brand inside the root", [https, ("bca", root), ("vneid", brand), (".com", root)]),
+        ("29c brand with digits", [https, ("tiki", brand), ("886.vip", root)]),
+        ("29d edge match", [https, ("dienluc", root), ("evn", brand), (".com", root)]),
+        ("29e 0 for o", [https, ("vietc0mbank", brand), (".com", root)]),
+        ("29f rn for m", [https, ("vietcornbank", brand), (".com", root)]),
+        ("29g l for i", [https, ("bldv", brand), (".com.vn", root)]),
+        ("29h upper case", [https, ("VIETCOMBANK", brand), (".TOP", root)]),
+        ("29i Cyrillic letter", [https, ("vietcomb", brand), ("\u0430", bad), ("nk", brand), (".com", root)]),
+        ("29j official name as decoy", [https, ("momo", brand), (".vn.", sub), ("evil.top", root)]),
+        ("29k after userinfo", [https, ("a@", bad), ("shopee", brand), (".top", root)]),
+        ("29l official subdomain", [https, ("e.", sub), ("acb.com.vn", root), ("/", path)]),
+        ("29m any gov.vn host", [https, ("dichvucong.", sub), ("hanoi.gov.vn", root)]),
+        ("29n short names need whole words", [https, ("vibecoding.dev", root)]),
+        ("29o short names need whole words", [https, ("momoshop.com.tw", root)]),
+        ("29p brand in the path", [https, ("a.com", root), ("/vietcombank", path)]),
+        ("29q brand in prose", [("vietcombank.top", text)]),
+        # 30. Free hosting
+        ("30a brand on free hosting", [https, ("vietcombank", brand), (".vercel.app", root)]),
+        ("30b three-part suffix", [https, ("x.", sub), ("shop.up.railway.app", root)]),
+        ("30c the host itself", [https, ("vercel.app", root)]),
+        # 31. Link shorteners
+        ("31a bit.ly", [https, ("bit.ly", short), ("/3xYz", path)]),
+        ("31b with subdomain", [https, ("www.", sub), ("tinyurl.com", short)]),
+        ("31c not a shortener", [https, ("orbit.ly", root)]),
+        ("31d not a shortener", [https, ("bit.", sub), ("ly.com", root)]),
     ]:
         assert_segments(font, order, "".join(t for t, _ in segments), segments, name)
+
+    # 32. No official domain is ever marked
+    brands = json.loads((ROOT / "src" / "brands.json").read_text(encoding="utf-8"))
+    official = [d["domain"] for b in brands["brands"] for d in b["domains"]]
+    official += ["vneid.gov.vn", "dichvucong.gov.vn", "dichvucong.baohiemxahoi.gov.vn", "thuedientu.gdt.gov.vn"]
+    for domain in official:
+        for host in (domain, f"www.{domain}", f"a.b-1.{domain}", domain.upper()):
+            got = set(shape_buckets(font, order, f"https://{host}:443/x"))
+            assert got <= {ok, root, sub, path}, f"FAIL [32 official domain] {host}: {got}"
+    print(f"  PASS [32 none of {len(official)} official domains is marked]")
+
+    # 33. I, l and 0 have distinct shapes in a host, and only there
+    glyf = TTFont(str(FONT_PATH))["glyf"]
+    def outline(gname: str) -> list:
+        return list(glyf[gname].getCoordinates(glyf)[0])
+    for ch, base in (("I", "I"), ("l", "l"), ("0", "zero")):
+        host_glyph = shape_text(font, order, f"https://a{ch}a.com")[9][0]
+        path_glyph = shape_text(font, order, f"https://a.com/{ch}")[-1][0]
+        assert len(outline(host_glyph)) > len(outline(base)), f"FAIL [33 {ch}] same shape in host"
+        assert outline(path_glyph) == outline(base), f"FAIL [33 {ch}] changed outside the host"
+    print("  PASS [33 distinct I / l / 0 in hosts only]")
 
     # 19. ss01 diagnostic badge insertion
     def decode_glyph_names(text: str) -> str:
@@ -347,7 +401,10 @@ def main() -> None:
         ("https://xn--pple-43d.com", "[IDN]xn--"),
         ("http://185.220.101.4/admin", "http://[NO-TLS][IP]185."),
         ("https://p\u0430ypal.com/login", "[HOMO]"),
-        ("https://vietcomb\u1ea1nk.com", "vietcomb[IDN]?nk.com"),
+        ("https://nh\u1ea1c.com", "nh[IDN]?c.com"),
+        ("https://vietcomb\u1ea1nk.com", "https://[BRAND?]vietcomb[IDN]?nk.com"),
+        ("https://login-bidv.top", "login-[BRAND?]bidv.top"),
+        ("https://bit.ly/a", "https://[SHORT]bit.ly/a"),
         ("https://3107316997/", "https://[IP]3107316997/"),
         ("https://vcb.vn!@evil.xyz", "vcb.vn!@[SPOOF]evil.xyz"),
     ]:
