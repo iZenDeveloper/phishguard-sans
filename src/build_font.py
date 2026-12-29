@@ -7,7 +7,8 @@ Uses pure GSUB + COLRv0/CPALv0 tables derived from Inter (SIL OFL 1.1) to:
   - Flag userinfo spoofing (https://google.com@evil.xyz)
   - Flag punycode IDN labels (xn--...)
   - Flag Cyrillic/Greek homographs (both mixed-script single-run and isolated confusable runs)
-  - Flag raw IPv4 hosts (whitelisting 127.0.0.1) and insecure http:// schemes
+  - Flag accented Latin letters, IPA look-alikes and symbols inside a host (IDN labels typed as Unicode)
+  - Flag raw IPv4 hosts, incl. integer / hex / short forms (whitelisting 127.0.0.1), and insecure http:// schemes
   - Reveal invisible / Trojan Source Bidi control characters as visible crimson [!] badges
   - Provide optional ss01 diagnostic badges ([SPOOF], [IDN], [IP], [HOMOGRAPH], [NO-TLS])
 """
@@ -20,6 +21,7 @@ from pathlib import Path
 
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -70,9 +72,22 @@ CYR_CONFUSABLES_CHARS = "аеорсхуіјѕӏАВСЕНКМОРТХІ"
 GRK_CONFUSABLES_CHARS = "αεικνορτυχΑΒΕΖΗΙΚΜΝΟΡΤΧ"
 
 MULTI_PART_ETLDS = [
-    # Vietnam
-    "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn",
-    "int.vn", "biz.vn", "info.vn", "pro.vn", "health.vn",
+    # Vietnam (every *.vn rule in the ICANN section of the Public Suffix List, 2026-12)
+    "ac.vn", "ad.vn", "ai.vn", "ap.vn", "biz.vn", "com.vn",
+    "edu.vn", "gov.vn", "health.vn", "id.vn", "info.vn", "int.vn",
+    "io.vn", "name.vn", "net.vn", "on.vn", "org.vn", "pro.vn",
+    # Vietnam: provinces and cities
+    "angiang.vn", "bacgiang.vn", "backan.vn", "baclieu.vn", "bacninh.vn", "baria-vungtau.vn",
+    "bentre.vn", "binhdinh.vn", "binhduong.vn", "binhphuoc.vn", "binhthuan.vn", "camau.vn",
+    "cantho.vn", "caobang.vn", "daklak.vn", "daknong.vn", "danang.vn", "dienbien.vn",
+    "dongnai.vn", "dongthap.vn", "gialai.vn", "hagiang.vn", "haiduong.vn", "haiphong.vn",
+    "hanam.vn", "hanoi.vn", "hatinh.vn", "haugiang.vn", "hoabinh.vn", "hue.vn",
+    "hungyen.vn", "khanhhoa.vn", "kiengiang.vn", "kontum.vn", "laichau.vn", "lamdong.vn",
+    "langson.vn", "laocai.vn", "longan.vn", "namdinh.vn", "nghean.vn", "ninhbinh.vn",
+    "ninhthuan.vn", "phutho.vn", "phuyen.vn", "quangbinh.vn", "quangnam.vn", "quangngai.vn",
+    "quangninh.vn", "quangtri.vn", "soctrang.vn", "sonla.vn", "tayninh.vn", "thaibinh.vn",
+    "thainguyen.vn", "thanhhoa.vn", "thanhphohochiminh.vn", "thuathienhue.vn", "tiengiang.vn", "travinh.vn",
+    "tuyenquang.vn", "vinhlong.vn", "vinhphuc.vn", "yenbai.vn",
     # Global
     "co.uk", "org.uk", "ac.uk", "gov.uk",
     "com.au", "org.au", "net.au", "gov.au",
@@ -89,6 +104,19 @@ PATH_CHARS_STR = (
     "0123456789"
     "-_.~:/?#[]@!$&'()*+,;=%"
 )
+
+# Punctuation inside an authority (https://<here>/...). Browsers accept all of it before an "@",
+# and HOST_* also inside the host itself: "bank.vn,x.evil.xyz" is a host that belongs to evil.xyz.
+# Trailing punctuation ("https://a.com, ...") is prose again, see lk_ux_revert.
+HOST_PUNCT_CHARS = "!$&*+,;=%~"  # part of the host whenever more host text follows
+HOST_QUOTE_CHARS = "'\"()`{}"  # only between two letters/digits, so fetch('https://a.com').then() stays clean
+USERINFO_ONLY_CHARS = "<>[]^|"  # never valid in a host
+UNICODE_QUOTE_CHARS = "\u00ab\u00bb\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2039\u203a"
+
+# Browsers normalize these to "." before resolving the host (UTS #46). Inter has no glyph for them.
+IDEOGRAPHIC_DOTS = (0x3002, 0xFF0E, 0xFF61)
+# Slash look-alikes missing from Inter, drawn with its U+2044 fraction slash.
+SLASH_LOOKALIKES = (0x2215, 0x29F8)
 
 
 def hex_to_color(h: str) -> Color:
@@ -112,7 +140,8 @@ def build_subset_codepoints() -> list[int]:
     cps.update(range(0x0020, 0x007F))  # Printable ASCII
     cps.update(range(0x00A0, 0x0180))  # Latin-1 + Latin Extended-A
     cps.update(range(0x0180, 0x0250))  # Latin Extended-B (Vietnamese đ, ơ, ư...)
-    cps.update(range(0x1EA0, 0x1EFA))  # Latin Extended Additional (Vietnamese tones)
+    cps.update(range(0x0250, 0x02B0))  # IPA Extensions (Latin look-alikes such as U+0261)
+    cps.update(range(0x1E00, 0x1F00))  # Latin Extended Additional (Vietnamese tones)
     cps.update(range(0x0370, 0x0400))  # Greek
     cps.update(range(0x0400, 0x0500))  # Cyrillic
     cps.update(range(0x2000, 0x2070))  # General punctuation & invisible controls
@@ -189,6 +218,22 @@ def copy_decomposed_glyph(
     return adv
 
 
+def alias_glyph(font: TTFont, base_name: str, dst_name: str) -> None:
+    """Add dst_name as a composite that points at base_name."""
+    glyf = font["glyf"]
+    if glyf[base_name].numberOfContours == 0:
+        glyf[dst_name] = TTGlyphPen(None).glyph()
+    else:
+        pen = TTGlyphPen({base_name: None})
+        pen.addComponent(base_name, (1, 0, 0, 1, 0, 0))
+        glyf[dst_name] = pen.glyph()
+    font["hmtx"].metrics[dst_name] = font["hmtx"].metrics[base_name]
+    order = font.getGlyphOrder()
+    if dst_name not in order:
+        order.append(dst_name)
+    font.setGlyphOrder(order)
+
+
 def ensure_pill_glyph(
     font: TTFont,
     pill_cache: dict[int, str],
@@ -217,6 +262,43 @@ def ensure_pill_glyph(
     return name
 
 
+def add_ideographic_dots(font: TTFont, upm: int) -> list[str]:
+    """Draw U+3002, U+FF0E and U+FF61 so they shape together with the rest of the URL."""
+    names: list[str] = []
+    k = 0.5523  # cubic circle constant
+
+    def circle(pen, cx: float, cy: float, rad: float, clockwise: bool) -> None:
+        d = -1 if clockwise else 1
+        pen.moveTo((cx + rad, cy))
+        pen.curveTo((cx + rad, cy + d * k * rad), (cx + k * rad, cy + d * rad), (cx, cy + d * rad))
+        pen.curveTo((cx - k * rad, cy + d * rad), (cx - rad, cy + d * k * rad), (cx - rad, cy))
+        pen.curveTo((cx - rad, cy - d * k * rad), (cx - k * rad, cy - d * rad), (cx, cy - d * rad))
+        pen.curveTo((cx + k * rad, cy - d * rad), (cx + rad, cy - d * k * rad), (cx + rad, cy))
+        pen.closePath()
+
+    for cp in IDEOGRAPHIC_DOTS:
+        name = f"uni{cp:04X}"
+        adv = upm // 2 if cp == 0xFF61 else upm
+        tt_pen = TTGlyphPen(None)
+        pen = Cu2QuPen(tt_pen, max_err=1.0, reverse_direction=False)
+        rad = 0.07 * upm if cp == 0xFF0E else 0.13 * upm
+        cx = 0.22 * upm
+        circle(pen, cx, rad, rad, clockwise=True)
+        if cp != 0xFF0E:
+            circle(pen, cx, rad, rad * 0.62, clockwise=False)
+        font["glyf"][name] = tt_pen.glyph()
+        font["hmtx"].metrics[name] = (adv, int(round(cx - rad)))
+        order = font.getGlyphOrder()
+        if name not in order:
+            order.append(name)
+            font.setGlyphOrder(order)
+        for tbl in font["cmap"].tables:
+            if tbl.isUnicode() and tbl.format in (4, 12):
+                tbl.cmap[cp] = name
+        names.append(name)
+    return names
+
+
 def update_name_table(font: TTFont) -> None:
     name_tbl = font["name"]
     records = {
@@ -230,7 +312,7 @@ def update_name_table(font: TTFont) -> None:
         10: (
             "Anti-phishing OpenType font using pure GSUB + COLRv0/CPALv0 tables. "
             "Spotlights registrable root domains (eTLD+1), dims subdomains, flags "
-            "userinfo (@), punycode (xn--), Cyrillic/Greek homographs, raw IPv4, "
+            "userinfo (@), punycode (xn--), Unicode homographs, raw IPv4, "
             "insecure http://, and invisible Trojan Source characters. Derived from Inter."
         ),
         13: "Licensed under the SIL Open Font License, Version 1.1. Derived from Inter.",
@@ -264,7 +346,22 @@ def build_fea(ctx: dict) -> str:
     cls("URL_PRECEDER", ctx["url_preceder"])
     cls("AUTH_SRC", ctx["auth_src"])
     cls("AUTH_ALL", ctx["auth_all"])
+    cls("MARK_SRC", ctx["mark_src"])
+    cls("MARK_DST", ctx["mark_dst"])
     cls("UINFO_ALL", ctx["uinfo_all"])
+    cls("UINFO_FROM_AUTH", ctx["uinfo_from_auth"])
+    cls("UX_SRC", ctx["ux_src"])
+    cls("UX_ALL", ctx["ux_all"])
+    cls("UINFO_FROM_UX", ctx["uinfo_from_ux"])
+    cls("PUNCT_UX", ctx["punct_ux"])
+    cls("PUNCT_AUTH", ctx["punct_auth"])
+    cls("QUOTE_UX", ctx["quote_ux"])
+    cls("QUOTE_AUTH", ctx["quote_auth"])
+    cls("CORE_AUTH", ctx["core_auth"])
+    cls("DOT_AUTH", ctx["dot_auth"])
+    cls("DOT_TRAIL", ctx["dot_trail"])
+    cls("DOT_TLD", ctx["dot_tld"])
+    cls("DOT_ROOT", ctx["dot_root"])
     cls("PATH_START_SRC", ctx["path_start_src"])
     cls("PATH_START_DST", ctx["path_start_dst"])
     cls("PATH_SRC", ctx["path_src"])
@@ -287,6 +384,16 @@ def build_fea(ctx: dict) -> str:
     cls("DANGER_FROM_IP", ctx["danger_from_ip"])
     cls("ROOT_FROM_IP", ctx["root_from_ip"])
 
+    # Other numeric hosts (integer, hex, short)
+    cls("DIGIT_NUM", ctx["digit_num"])
+    cls("HEX_AUTH", ctx["hex_auth"])
+    cls("HEX_NUM", ctx["hex_num"])
+    cls("NUM_ALL", ctx["num_all"])
+    cls("AUTH_FROM_NUM", ctx["auth_from_num"])
+    cls("DANGER_FROM_NUM", ctx["danger_from_num"])
+    cls("HOST_AND_DOT_DANGER", ctx["host_and_dot_danger"])
+    cls("DIGIT_DANGER", ctx["digit_danger"])
+
     # Host / eTLD classes
     cls("HOST_AUTH", ctx["host_auth"])
     cls("HOST_AND_DOT_AUTH", ctx["host_and_dot_auth"])
@@ -295,7 +402,6 @@ def build_fea(ctx: dict) -> str:
     cls("HOST_TLD_END", ctx["host_tld_end"])
     cls("HOST_TLD_ALL", ctx["host_tld_all"])
     cls("HOST_ROOT_FROM_AUTH", ctx["host_root_from_auth"])
-    cls("HOST_ROOT", ctx["host_root"])
     cls("HOST_AND_DOT_SUB", ctx["host_and_dot_sub"])
     cls("HOST_ROOT_FROM_TLD", ctx["host_root_from_tld"])
     cls("HOST_SUB_OR_ROOT", ctx["host_sub_or_root"])
@@ -322,6 +428,14 @@ def build_fea(ctx: dict) -> str:
     cls("CYR_GRK_CONF", ctx["cyr_grk_conf"])
     cls("CONF_CAND", ctx["conf_cand"])
     cls("CONF_DANGER", ctx["conf_danger"])
+
+    # IDN characters: accented Latin, IPA, symbols, ideographic dots
+    cls("IDN_DANGER", ctx["idn_danger"])
+    cls("IDN_START", ctx["idn_start"])
+    cls("IDOT", ctx["idots"])
+    cls("IDOT_DANGER", [f"{x}.danger" for x in ctx["idots"]])
+    cls("BASE_ANY", ctx["base_any"])
+    cls("IDN_DANGER_ALL", ctx["idn_danger_all"])
 
     # Homograph start marker (for ss01)
     cls("NONLATIN_DANGER", ctx["nonlatin_danger"])
@@ -397,7 +511,8 @@ def build_fea(ctx: dict) -> str:
 
     # 2. Mark authority (host + optional userinfo + optional :port)
     add("lookup lk_mark_auth useExtension {")
-    add(f"    sub [{sl}.proto_ok {sl}.proto_http @AUTH_ALL] @AUTH_SRC' by @AUTH_ALL;")
+    add(f"    sub [{sl}.proto_ok {sl}.proto_http @AUTH_ALL @UX_ALL] @MARK_SRC' by @MARK_DST;")
+    add(f"    sub [{sl}.proto_ok {sl}.proto_http @AUTH_ALL @UX_ALL] @UX_SRC' by @UX_ALL;")
     add("} lk_mark_auth;")
     add("")
 
@@ -409,8 +524,29 @@ def build_fea(ctx: dict) -> str:
     add("} lk_uinfo_mark_at;")
     add("")
     add("lookup lk_uinfo_back useExtension {")
-    add("    rsub @AUTH_ALL' @UINFO_ALL by @UINFO_ALL;")
+    add("    rsub @AUTH_ALL' @UINFO_ALL by @UINFO_FROM_AUTH;")
+    add("    rsub @UX_ALL' @UINFO_ALL by @UINFO_FROM_UX;")
     add("} lk_uinfo_back;")
+    add("")
+
+    # 3b. No "@" follows. Punctuation with more host text behind it belongs to the host...
+    add("lookup lk_punct_in_host useExtension {")
+    add("    rsub @PUNCT_UX' [@CORE_AUTH @PUNCT_AUTH] by @PUNCT_AUTH;")
+    add("    rsub @PUNCT_UX' @DOT_AUTH @CORE_AUTH by @PUNCT_AUTH;")
+    add("} lk_punct_in_host;")
+    add("")
+    add("lookup lk_quote_in_host useExtension {")
+    add("    rsub @CORE_AUTH @QUOTE_UX' @CORE_AUTH by @QUOTE_AUTH;")
+    add("} lk_quote_in_host;")
+    add("")
+    # ...anything else ends the URL: restore it and all that follows to plain text.
+    add("lookup lk_ux_revert {")
+    add("    sub @UX_ALL by @UX_SRC;")
+    add("} lk_ux_revert;")
+    add("")
+    add("lookup lk_tail_revert useExtension {")
+    add("    sub [@UX_SRC @AUTH_SRC] @AUTH_ALL' by @AUTH_SRC;")
+    add("} lk_tail_revert;")
     add("")
 
     # 4. Strip port (:8080) to .path (userinfo colons already moved to .uinfo)
@@ -433,6 +569,17 @@ def build_fea(ctx: dict) -> str:
     add("lookup lk_mark_path_fwd useExtension {")
     add("    sub @PATH_ALL @PATH_SRC' by @PATH_DST;")
     add("} lk_mark_path_fwd;")
+    add("")
+
+    # 5b. Trailing dots ("https://evil.xyz./x", end of a sentence) are not part of the TLD
+    add("lookup lk_trailing_dot useExtension {")
+    add("    ignore sub @DOT_AUTH' @HOST_AND_DOT_AUTH;")
+    add("    sub @DOT_AUTH' by @DOT_TRAIL;")
+    add("} lk_trailing_dot;")
+    add("")
+    add("lookup lk_trailing_dot_back useExtension {")
+    add("    rsub @DOT_AUTH' @DOT_TRAIL by @DOT_TRAIL;")
+    add("} lk_trailing_dot_back;")
     add("")
 
     # 6. Detect candidate IPv4 host (4 dot-separated digit octets)
@@ -487,6 +634,33 @@ def build_fea(ctx: dict) -> str:
     add("} lk_ipv4_to_danger;")
     add("")
 
+    # 7b. Browsers parse any host whose last label is a number as IPv4: 3107316997, 0xb9dc6504, 192.168
+    label_start = f"[{sl}.proto_ok {sl}.proto_http {at_uinfo} @DOT_AUTH]"
+    x, X = g["x"], g["X"]
+    add("lookup lk_num_fwd useExtension {")
+    add(f"    sub {label_start} @DIGIT_AUTH' by @DIGIT_NUM;")
+    add(f"    sub {label_start} {g['0']}.num [{x}.auth {X}.auth]' by [{x}.hexn {X}.hexn];")
+    add("    sub @DIGIT_NUM @DIGIT_AUTH' by @DIGIT_NUM;")
+    add(f"    sub [{x}.hexn {X}.hexn @HEX_NUM] @HEX_AUTH' by @HEX_NUM;")
+    add("} lk_num_fwd;")
+    add("")
+    add("lookup lk_num_revert useExtension {")
+    add("    rsub @NUM_ALL' @HOST_AND_DOT_AUTH by @AUTH_FROM_NUM;")
+    add("} lk_num_revert;")
+    add("")
+    add("lookup lk_num_spread useExtension {")
+    add("    rsub @HOST_AND_DOT_AUTH' [@NUM_ALL @HOST_AND_DOT_DANGER] by @HOST_AND_DOT_DANGER;")
+    add("} lk_num_spread;")
+    add("")
+    add("lookup lk_num_to_danger {")
+    add("    sub @NUM_ALL by @DANGER_FROM_NUM;")
+    add("} lk_num_to_danger;")
+    add("")
+    add("lookup lk_num_mark_start useExtension {")
+    add(f"    sub [{sl}.proto_ok {sl}.proto_http {at_uinfo}] @DIGIT_DANGER' by @DIGIT_IP_START;")
+    add("} lk_num_mark_start;")
+    add("")
+
     # 8. Mark rightmost label as TLD
     add("lookup lk_mark_tld_end useExtension {")
     add("    ignore sub @HOST_AUTH' @HOST_AND_DOT_AUTH;")
@@ -504,10 +678,11 @@ def build_fea(ctx: dict) -> str:
         parts = etld.split(".")
         assert len(parts) == 2
         sld, tld = parts
-        seq: list[str] = [dot_auth]
+        seq: list[str] = ["@DOT_AUTH"]
         for ch in sld:
-            seq.append(f"[{g[ch.lower()]}.auth {g[ch.upper()]}.auth]' lookup lk_h_auth_to_tld")
-        seq.append(f"{dot_auth}' lookup lk_h_auth_to_tld")
+            pair = " ".join(dedup([f"{g[ch.lower()]}.auth", f"{g[ch.upper()]}.auth"]))
+            seq.append(f"[{pair}]' lookup lk_h_auth_to_tld")
+        seq.append("@DOT_AUTH' lookup lk_h_auth_to_tld")
         for idx, ch in enumerate(tld):
             suf = "tld_end" if idx == len(tld) - 1 else "tld"
             seq.append(f"[{g[ch.lower()]}.{suf} {g[ch.upper()]}.{suf}]")
@@ -516,18 +691,17 @@ def build_fea(ctx: dict) -> str:
     add("")
 
     # 10. Mark root domain label (eTLD+1) and dim remaining subdomains
-    dot_root = f"{g['.']}.root"
     add("lookup lk_mark_root_dot useExtension {")
-    add(f"    rsub {dot_auth}' @HOST_TLD_ALL by {dot_root};")
+    add("    rsub @DOT_AUTH' @HOST_TLD_ALL by @DOT_ROOT;")
     add("} lk_mark_root_dot;")
     add("")
     add("lookup lk_spread_root useExtension {")
-    add(f"    rsub @HOST_AUTH' [{dot_root} @HOST_ROOT] by @HOST_ROOT_FROM_AUTH;")
+    add("    rsub @HOST_AUTH' [@DOT_ROOT @HOST_ROOT_FROM_AUTH] by @HOST_ROOT_FROM_AUTH;")
     add("} lk_spread_root;")
     add("")
     add("lookup lk_tld_to_root {")
     add("    sub @HOST_TLD_ALL by @HOST_ROOT_FROM_TLD;")
-    add(f"    sub {g['.']}.tld by {dot_root};")
+    add("    sub @DOT_TLD by @DOT_ROOT;")
     add("} lk_tld_to_root;")
     add("")
     add("lookup lk_sub_finalize {")
@@ -596,6 +770,20 @@ def build_fea(ctx: dict) -> str:
     add("    sub @UINFO_ALL by @DANGER_FROM_UINFO;")
     add("} lk_uinfo_to_danger;")
     add("")
+    # Chromium shapes U+3002 / U+FF61 inside a Latin URL as a run of their own (CJK script), so no rule
+    # can connect the two halves of the host. Flag a dot that is alone in its run; in CJK prose it has
+    # neighbours (.notdef, before font fallback) and stays plain.
+    add("lookup lk_lone_dot useExtension {")
+    add("    ignore sub @BASE_ANY @IDOT';")
+    add("    ignore sub @IDOT' @BASE_ANY;")
+    add("    sub @IDOT' by @IDOT_DANGER;")
+    add("} lk_lone_dot;")
+    add("")
+    add("lookup lk_idn_start useExtension {")
+    add("    ignore sub @IDN_DANGER_ALL @IDN_DANGER';")
+    add("    sub @IDN_DANGER' by @IDN_START;")
+    add("} lk_idn_start;")
+    add("")
 
     # Attach lookups in strict order inside feature calt
     calt_lookups = [
@@ -603,16 +791,27 @@ def build_fea(ctx: dict) -> str:
         "lk_mark_auth",
         "lk_uinfo_mark_at",
         "lk_uinfo_back",
+        "lk_punct_in_host",
+        "lk_quote_in_host",
+        "lk_ux_revert",
+        "lk_tail_revert",
         "lk_strip_port_colon",
         "lk_strip_port_rest",
         "lk_mark_path_start",
         "lk_mark_path_fwd",
+        "lk_trailing_dot",
+        "lk_trailing_dot_back",
         "lk_ipv4_forward",
         "lk_ipv4_incomplete_fwd",
         "lk_ipv4_revert_bwd",
         "lk_ipv4_whitelist_localhost",
         "lk_ipv4_mark_start",
         "lk_ipv4_to_danger",
+        "lk_num_fwd",
+        "lk_num_revert",
+        "lk_num_spread",
+        "lk_num_to_danger",
+        "lk_num_mark_start",
         "lk_mark_tld_end",
         "lk_spread_tld",
         "lk_multipart_etld",
@@ -630,6 +829,8 @@ def build_fea(ctx: dict) -> str:
         "lk_homo_iso_bwd",
         "lk_homo_iso_danger",
         "lk_homo_start",
+        "lk_lone_dot",
+        "lk_idn_start",
         "lk_uinfo_to_danger",
     ]
     add("feature calt {")
@@ -658,6 +859,8 @@ def build_fea(ctx: dict) -> str:
         add(f"    sub {dg}.ip_start by {badge_d('[IP]')} {dg}.danger;")
     for hg in ctx["nonlatin_base_list"]:
         add(f"    sub {hg}.homo_start by {badge_d('[HOMO]')} {hg}.danger;")
+    for ig in ctx["idn_base_list"]:
+        add(f"    sub {ig}.idn_start by {badge_d('[IDN]')} {ig}.danger;")
     add(f"    lookup lk_ss01_no_tls {{")
     add(f"        ignore sub {sl}.proto_http' {sl}.proto_http;")
     add(f"        sub {sl}.proto_http' lookup lk_h_badge_no_tls;")
@@ -683,9 +886,16 @@ def build_font() -> None:
         del reg["GSUB"]
 
     # Map codepoints -> glyph names
+    idot_gns = add_ideographic_dots(reg, upm)
+    add_ideographic_dots(bold, upm)
+    cmap = reg.getBestCmap()
+    for tbl in reg["cmap"].tables:
+        if tbl.isUnicode() and tbl.format in (4, 12):
+            for cp in SLASH_LOOKALIKES:
+                tbl.cmap[cp] = cmap[0x2044]
     cmap = reg.getBestCmap()
     gn: dict[str, str] = {}
-    for ch in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.~:/?#[]@!$&'()*+,;=% ":
+    for ch in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.~:/?#[]@!$&'()*+,;=% \"<>^`{|}":
         gn[ch] = cmap[ord(ch)]
 
     # Collect character sets
@@ -714,12 +924,43 @@ def build_font() -> None:
         ]
     )
     nonlatin_host_gns = dedup(cyr_grk_conf_gns + cyr_grk_other_gns)
-    host_gns = dedup(ascii_host_gns + nonlatin_host_gns)
-    auth_gns = dedup(host_gns + [gn["."], gn["@"], gn[":"]])
+    hx_punct_gns = [gn[c] for c in HOST_PUNCT_CHARS]
+    hx_quote_gns = [gn[c] for c in HOST_QUOTE_CHARS]
+    uinfo_only_gns = [gn[c] for c in USERINFO_ONLY_CHARS]
+
+    # Non-ASCII, non-Cyrillic/Greek characters: always red inside a host
+    taken = set(ascii_host_gns + nonlatin_host_gns + hx_punct_gns + hx_quote_gns + uinfo_only_gns + idot_gns)
+    taken.update(gn.values())
+    latext_gns: list[str] = []
+    symbol_gns: list[str] = []
+    symbol_quote_gns: list[str] = []
+    for cp in sorted(cmap):
+        name, cat = cmap[cp], unicodedata.category(chr(cp))
+        if cp < 0xA0 or name in taken or cat[0] in "ZCM" or cp in INVISIBLE_CODEPOINTS:
+            continue
+        taken.add(name)
+        if cat[0] == "L":
+            latext_gns.append(name)
+        elif chr(cp) in UNICODE_QUOTE_CHARS:
+            symbol_quote_gns.append(name)
+        else:
+            symbol_gns.append(name)
+    idn_gns = latext_gns + symbol_gns + symbol_quote_gns
+    idn_set = set(idn_gns)
+
+    punct_gns = hx_punct_gns + symbol_gns
+    quote_gns = hx_quote_gns + symbol_quote_gns
+    ux_gns = punct_gns + quote_gns + uinfo_only_gns
+    core_gns = dedup(ascii_host_gns + nonlatin_host_gns + latext_gns)  # letters and digits
+    host_gns = core_gns + punct_gns + quote_gns
+    plain_host_gns = [bg for bg in host_gns if bg not in idn_set]  # have .sub / .root variants
+    dot_gns = [gn["."]] + idot_gns
+    auth_src_gns = core_gns + dot_gns + [gn["@"], gn[":"]]
+    auth_gns = host_gns + dot_gns + [gn["@"], gn[":"]]
 
     print(
         f"    Chars: host={len(host_gns)} (nonlatin={len(nonlatin_host_gns)}, "
-        f"confusable={len(cyr_grk_conf_gns)}, other_cyr_grk={len(cyr_grk_other_gns)}), path={len(path_gns)}"
+        f"confusable={len(cyr_grk_conf_gns)}, other_cyr_grk={len(cyr_grk_other_gns)}, idn={len(idn_gns)}), path={len(path_gns)}"
     )
 
     print("2/6 Creating outline variants, seamless pills, and COLRv0/CPALv0 tables...")
@@ -729,9 +970,11 @@ def build_font() -> None:
         if cp in bold_cmap and rgn not in reg_to_bold:
             reg_to_bold[rgn] = bold_cmap[cp]
 
+    base_any = list(reg.getGlyphOrder())  # every glyph before variants are added, incl. .notdef
     pill_cache: dict[int, str] = {}
     colr_layers: dict[str, list[LayerRecord]] = {}
     created_variants: set[str] = set()
+    bold_outline: dict[str, str] = {}
 
     def make_variant(
         base_gn: str,
@@ -744,9 +987,15 @@ def build_font() -> None:
         if name in created_variants:
             return name
         created_variants.add(name)
-        src_font = bold if weight == "bold" else reg
-        src_gn = reg_to_bold.get(base_gn, base_gn) if weight == "bold" else base_gn
-        adv = copy_decomposed_glyph(src_font, src_gn, reg, name)
+        # One outline per weight; every other variant is a composite of it, which keeps the font small
+        if weight != "bold":
+            alias_glyph(reg, base_gn, name)
+        elif base_gn in bold_outline:
+            alias_glyph(reg, bold_outline[base_gn], name)
+        else:
+            copy_decomposed_glyph(bold, reg_to_bold.get(base_gn, base_gn), reg, name)
+            bold_outline[base_gn] = name
+        adv = reg["hmtx"].metrics[name][0]
         if ink_idx is not None:
             layers: list[LayerRecord] = []
             if bg_idx is not None:
@@ -772,16 +1021,27 @@ def build_font() -> None:
 
     # Authority / userinfo / TLD / sub / root / danger variants
     auth_all = [make_variant(bg, "auth", "reg") for bg in auth_gns]
-    uinfo_all = [make_variant(bg, "uinfo", "reg") for bg in auth_gns]
-    danger_from_uinfo = [make_variant(bg, "danger", "bold", ink_idx=4, bg_idx=5) for bg in auth_gns]
+    ux_all = [make_variant(bg, "ux", "reg") for bg in ux_gns]
+    uinfo_gns = dedup(auth_gns + ux_gns)
+    uinfo_all = [make_variant(bg, "uinfo", "reg") for bg in uinfo_gns]
+    danger_from_uinfo = [make_variant(bg, "danger", "bold", ink_idx=4, bg_idx=5) for bg in uinfo_gns]
 
     # Host + dot variants
-    host_and_dot = dedup(host_gns + [gn["."]])
+    host_and_dot = host_gns + dot_gns
+    red_set = idn_set | set(idot_gns)
     for bg in host_and_dot:
-        make_variant(bg, "sub", "reg", ink_idx=1)
-        make_variant(bg, "root", "bold", ink_idx=2, bg_idx=3)
+        if bg not in red_set:
+            make_variant(bg, "sub", "reg", ink_idx=1)
+            make_variant(bg, "root", "bold", ink_idx=2, bg_idx=3)
         make_variant(bg, "danger", "bold", ink_idx=4, bg_idx=5)
         make_variant(bg, "tld", "reg")
+
+    def sub_of(bg: str) -> str:
+        return f"{bg}.danger" if bg in red_set else f"{bg}.sub"
+
+    def root_of(bg: str) -> str:
+        return f"{bg}.danger" if bg in red_set else f"{bg}.root"
+
     for bg in host_gns:
         make_variant(bg, "tld_end", "reg")
 
@@ -798,8 +1058,18 @@ def build_font() -> None:
         for ip_s in ("ip1", "ip2", "ip3", "ip4"):
             make_variant(bg, ip_s, "reg")
         make_variant(bg, "ip_start", "bold", ink_idx=4, bg_idx=5)
+        make_variant(bg, "num", "reg")
     for ip_s in ("ip1", "ip2", "ip3"):
         make_variant(gn["."], ip_s, "reg")
+    hex_gns = digits_gns + [gn[c] for c in "abcdefABCDEF"]
+    for bg in hex_gns + [gn["x"], gn["X"]]:
+        make_variant(bg, "hexn", "reg")
+    num_pairs = [(bg, "num") for bg in digits_gns] + [(bg, "hexn") for bg in hex_gns + [gn["x"], gn["X"]]]
+
+    # IDN start markers (for ss01 [IDN] badge)
+    idn_red_gns = idn_gns + idot_gns
+    idn_start = [make_variant(bg, "idn_start", "bold", ink_idx=4, bg_idx=5) for bg in idn_red_gns]
+    idn_danger = [f"{bg}.danger" for bg in idn_red_gns]
 
     # Mixed-script propagation markers (preserve .sub vs .root for non-nonlatin restoration!)
     nonlatin_set = set(nonlatin_host_gns)
@@ -884,8 +1154,8 @@ def build_font() -> None:
         f"{gn['.']}.root" for _ in ("ip1", "ip2", "ip3")
     ] + [f"{bg}.root" for bg in digits_gns]
 
-    host_sub_or_root = [f"{bg}.sub" for bg in host_gns] + [f"{bg}.root" for bg in host_gns]
-    host_danger_from_sr = [f"{bg}.danger" for bg in host_gns] + [f"{bg}.danger" for bg in host_gns]
+    host_sub_or_root = [f"{bg}.sub" for bg in plain_host_gns] + [f"{bg}.root" for bg in plain_host_gns]
+    host_danger_from_sr = [f"{bg}.danger" for bg in plain_host_gns] * 2
 
     url_preceder = dedup(
         [gn[c] for c in "=&/?#.@"] + ascii_letters_gns + digits_gns
@@ -899,6 +1169,35 @@ def build_font() -> None:
         "auth_src": auth_gns,
         "auth_all": auth_all,
         "uinfo_all": uinfo_all,
+        "mark_src": auth_src_gns,
+        "mark_dst": [f"{bg}.auth" for bg in auth_src_gns],
+        "uinfo_from_auth": [f"{bg}.uinfo" for bg in auth_gns],
+        "ux_src": ux_gns,
+        "ux_all": ux_all,
+        "uinfo_from_ux": [f"{bg}.uinfo" for bg in ux_gns],
+        "punct_ux": [f"{bg}.ux" for bg in punct_gns],
+        "punct_auth": [f"{bg}.auth" for bg in punct_gns],
+        "quote_ux": [f"{bg}.ux" for bg in quote_gns],
+        "quote_auth": [f"{bg}.auth" for bg in quote_gns],
+        "core_auth": [f"{bg}.auth" for bg in core_gns],
+        "dot_auth": [f"{bg}.auth" for bg in dot_gns],
+        "dot_trail": [f"{gn['.']}.path"] + idot_gns,
+        "dot_tld": [f"{bg}.tld" for bg in dot_gns],
+        "dot_root": [root_of(bg) for bg in dot_gns],
+        "digit_num": [f"{bg}.num" for bg in digits_gns],
+        "digit_danger": [f"{bg}.danger" for bg in digits_gns],
+        "hex_auth": [f"{bg}.auth" for bg in hex_gns],
+        "hex_num": [f"{bg}.hexn" for bg in hex_gns],
+        "num_all": [f"{bg}.{st}" for bg, st in num_pairs],
+        "auth_from_num": [f"{bg}.auth" for bg, _ in num_pairs],
+        "danger_from_num": [f"{bg}.danger" for bg, _ in num_pairs],
+        "host_and_dot_danger": [f"{bg}.danger" for bg in host_and_dot],
+        "idn_base_list": idn_red_gns,
+        "idots": idot_gns,
+        "base_any": base_any,
+        "idn_danger": idn_danger,
+        "idn_start": idn_start,
+        "idn_danger_all": idn_danger + idn_start,
         "path_start_src": path_start_src,
         "path_start_dst": path_start_dst,
         "path_src": path_gns,
@@ -924,17 +1223,17 @@ def build_font() -> None:
         "host_tld": [f"{bg}.tld" for bg in host_gns],
         "host_tld_end": [f"{bg}.tld_end" for bg in host_gns],
         "host_tld_all": [f"{bg}.tld" for bg in host_gns] + [f"{bg}.tld_end" for bg in host_gns],
-        "host_root_from_auth": [f"{bg}.root" for bg in host_gns],
-        "host_root": [f"{bg}.root" for bg in host_gns],
-        "host_and_dot_sub": [f"{bg}.sub" for bg in host_and_dot],
-        "host_root_from_tld": [f"{bg}.root" for bg in host_gns] + [f"{bg}.root" for bg in host_gns],
+        "host_root_from_auth": [root_of(bg) for bg in host_gns],
+        "host_and_dot_sub": [sub_of(bg) for bg in host_and_dot],
+        "host_root_from_tld": [root_of(bg) for bg in host_gns] * 2,
         "host_sub_or_root": host_sub_or_root,
         "host_danger_from_sr": host_danger_from_sr,
-        "host_danger": [f"{bg}.danger" for bg in host_gns],
+        "host_danger": [f"{bg}.danger" for bg in plain_host_gns],
         "puny_trigger": [f"{gn['/']}.proto_ok", f"{gn['/']}.proto_http", f"{gn['@']}.uinfo", f"{gn['.']}.sub", f"{gn['.']}.root"],
         "puny_x_src": [f"{gn['x']}.sub", f"{gn['X']}.sub", f"{gn['x']}.root", f"{gn['X']}.root"],
         "puny_x_dst": [f"{gn['x']}.puny_start", f"{gn['X']}.puny_start", f"{gn['x']}.puny_start", f"{gn['X']}.puny_start"],
-        "ascii_letter_sr": [f"{bg}.sub" for bg in ascii_letters_gns] + [f"{bg}.root" for bg in ascii_letters_gns],
+        "ascii_letter_sr": [f"{bg}.sub" for bg in ascii_letters_gns] + [f"{bg}.root" for bg in ascii_letters_gns]
+        + [f"{bg}.danger" for bg in latext_gns],
         "prop_src": prop_src,
         "prop_al": prop_al,
         "prop_ar": prop_ar,
@@ -987,6 +1286,7 @@ def build_font() -> None:
 
     woff2_font = TTFont(str(ttf_path))
     woff2_font.flavor = "woff2"
+    woff2_font["post"].formatType = 3.0  # browsers never use glyph names; the TTF keeps them for tests
     woff2_font.save(str(woff2_path))
     shutil.copyfile(OFL_SRC, ofl_dst)
 

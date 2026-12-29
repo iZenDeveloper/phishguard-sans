@@ -179,6 +179,7 @@ h1 small {
   font-family: "PhishGuard Sans", sans-serif;
   font-feature-settings: "calt" 0, "ss01" 0;
   font-variant-ligatures: contextual;
+  white-space: nowrap; /* a URL that wraps is shaped as two texts and the wrong domain lights up */
 }
 #pg-on:checked ~ .pg-scope .pg-sample {
   font-feature-settings: "calt" 1, "ss01" 0;
@@ -202,17 +203,19 @@ h1 small {
 }
 .playground-label {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-  font: 700 11px/1 var(--mono);
+  font: 700 11px/1.4 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 textarea.pg-sample {
   width: 100%;
-  min-height: 220px;
+  min-height: 440px;
   border: 1px solid var(--rule);
   border-radius: 10px;
   padding: 16px;
@@ -221,6 +224,8 @@ textarea.pg-sample {
   font-size: 19px;
   line-height: 1.75;
   resize: vertical;
+  white-space: pre;
+  overflow-x: auto;
   outline: none;
 }
 textarea.pg-sample:focus {
@@ -252,7 +257,7 @@ h2 {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
   gap: 14px;
 }
 .card {
@@ -300,6 +305,7 @@ h2 {
 }
 .sample-box + .sample-box { margin-top: 6px; }
 .sample-box.prose { white-space: normal; font-size: 15px; }
+.sample-box .url { white-space: nowrap; }
 
 .info-box {
   background: var(--card);
@@ -361,10 +367,10 @@ footer {
     </div>
     <nav class="downloads" aria-label="Download fonts">
       <a class="btn primary" href="../dist/PhishGuardSans.woff2" download="PhishGuardSans.woff2">
-        Tải WOFF2 <small>93 KB</small>
+        Tải WOFF2 <small>131 KB</small>
       </a>
       <a class="btn" href="../dist/PhishGuardSans.ttf" download="PhishGuardSans.ttf">
-        Tải TTF <small>757 KB</small>
+        Tải TTF <small>796 KB</small>
       </a>
       <a class="btn" href="../dist/OFL.txt" download="OFL.txt">OFL 1.1</a>
     </nav>
@@ -396,12 +402,16 @@ footer {
         <span>Ô gõ thử trực tiếp (offline · copy-paste giữ nguyên text gốc)</span>
         <span>Hỗ trợ ASCII, Tiếng Việt, Cyrillic, Greek</span>
       </div>
-      <textarea class="pg-sample" spellcheck="false" autocorrect="off" autocapitalize="off">https://ebank.portal.vcb.com.vn/login
+      <textarea class="pg-sample" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off">https://ebank.portal.vcb.com.vn/login
 https://vcb.com.vn.secure-login.phish.top/otp
 https://www.google.com@evil.xyz/signin
 https://auth.xn--pypal-4ve.com/login
 https://pаypal.com/login
+https://vietcombank.com.vn!@evil.xyz/otp
+https://vietcombạnk.com/login
+https://login.vietcombank.id.vn/otp
 http://185.220.101.4/admin
+https://3107316997/admin
 http://127.0.0.1:3000/test
 Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textarea>
       <div class="legend">
@@ -429,6 +439,7 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
           <p>Trình duyệt bỏ qua mọi thứ trước dấu <code>@</code> khi điều hướng. Font bôi đỏ phần giả mạo và làm nổi tên miền thật phía sau.</p>
           <div class="sample-box pg-sample">https://www.google.com@evil.xyz/signin</div>
           <div class="sample-box pg-sample">https://user:pass@bank.com.fake.net:8080/x</div>
+          <div class="sample-box pg-sample">https://google.com%2Flogin@evil.xyz/</div>
         </div>
 
         <div class="card">
@@ -439,10 +450,11 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
         </div>
 
         <div class="card">
-          <h3><span>Homograph Cyrillic / Greek</span> <span class="tag danger">HOMO</span></h3>
+          <h3><span>Homograph Cyrillic / Greek / chữ có dấu</span> <span class="tag danger">HOMO</span></h3>
           <p>Tô đỏ chữ <code>а</code> (Cyrillic U+0430) hoặc <code>аррӏе</code> giả dạng Latin, nhưng giữ nguyên chữ Nga thật như <em>Привет мир</em>.</p>
           <div class="sample-box pg-sample">https://pаypal.com/login</div>
           <div class="sample-box pg-sample">https://аррӏе.com/verify</div>
+          <div class="sample-box pg-sample">https://vietcombạnk.com/login</div>
           <div class="sample-box pg-sample prose">Văn bản thật: Привет мир · Москва</div>
         </div>
 
@@ -467,7 +479,7 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
       <h2>Trojan Source &amp; ký tự ẩn</h2>
       <div class="card">
         <p>Các codepoint điều hướng Bidi/Zero-Width (<code>U+200B..U+200D</code>, <code>U+FEFF</code>, <code>U+202A..U+202E</code>, <code>U+2066..U+2069</code>) đều được ánh xạ trong <code>cmap</code> sang glyph <code>invis_alert</code> (chấm than trắng trên nền đỏ). Lưu ý: nhiều trình duyệt/HarfBuzz mặc định ẩn codepoint <em>default-ignorable</em> trừ khi host bật cờ <code>PRESERVE_DEFAULT_IGNORABLES</code>.</p>
-        <div class="sample-box pg-sample prose">Thử mẫu có U+200B (ZWSP) và U+202E (RLO): https://pay&#x200b;pal.com &nbsp;·&nbsp; admin&#x202e;_check</div>
+        <div class="sample-box pg-sample prose">Thử mẫu có U+200B (ZWSP) và U+202E (RLO): <span class="url">https://pay&#x200b;pal.com</span> &nbsp;·&nbsp; admin&#x202e;_check</div>
       </div>
     </section>
   </div>
@@ -481,6 +493,8 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
 .url-safe {
   font-family: "PhishGuard Sans", sans-serif;
   font-feature-settings: "calt" 1;          /* Bật phát hiện phishing */
+  white-space: nowrap;                      /* Bắt buộc: URL bị xuống dòng sẽ tô nhầm tên miền */
+  overflow-x: auto;
   /* font-feature-settings: "calt" 1, "ss01" 1;  Hiện thêm nhãn [SPOOF]/[IDN]/[IP]/[HOMO]/[NO-TLS] */
 }</code></pre>
   </section>
@@ -489,17 +503,19 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
     <div class="info-box">
       <h2>Giới hạn kỹ thuật cần biết (nói thẳng)</h2>
       <ul>
-        <li><strong>Lớp hỗ trợ mắt người, không phải tường lửa:</strong> Bất kỳ ai đổi font, tắt <code>calt</code>, hoặc xuống dòng/đổi style giữa URL đều vô hiệu hóa được hiển thị. Luôn kết hợp kiểm soát phía backend và trình duyệt.</li>
+        <li><strong>Lớp hỗ trợ mắt người, không phải tường lửa:</strong> Bất kỳ ai đổi font, tắt <code>calt</code>, hoặc đổi style giữa URL đều vô hiệu hóa được hiển thị. Luôn kết hợp kiểm soát phía backend và trình duyệt.</li>
+        <li><strong>URL không được xuống dòng:</strong> Trình duyệt shape từng dòng riêng, nên <code>vcb.com.vn.secure-</code> ở cuối dòng sẽ bị tô xanh <em>sai</em>. Luôn đặt <code>white-space: nowrap</code> cho phần tử chứa URL.</li>
+        <li><strong>Ký tự nằm ngoài font:</strong> Chữ Hán, emoji hay khoảng trắng trong URL làm đứt run, phần đứng trước có thể bị tô xanh sai. Với <code>google.com。evil.xyz</code>, Chromium cũng cắt run nên chỉ dấu <code>。</code> được tô đỏ. Dấu nháy hoặc ngoặc đứng trước dấu chấm (<code>google.com').evil.xyz</code>) cũng vậy, vì trông giống hệt code <code>fetch('…').then()</code>.</li>
         <li><strong>Tách script run của trình duyệt:</strong> Chromium/Safari tách văn bản Latin và Cyrillic/Greek thành các run khác nhau khi shaping. PhishGuard xử lý điều này bằng pass phát hiện chuỗi ký tự Cyrillic/Greek thuần giả dạng Latin (<em>isolated confusable</em>), nhưng trade-off là các từ 1 chữ Nga như <code>а</code>/<code>с</code>/<code>о</code> đứng độc lập cũng có thể bị tô đỏ.</li>
         <li><strong>Ký tự default-ignorable:</strong> Đã ánh xạ đúng trong <code>cmap</code> và pass test HarfBuzz khi bật <code>PRESERVE_DEFAULT_IGNORABLES</code>, nhưng ở chế độ mặc định trình duyệt có thể tự thay bằng khoảng trắng rộng 0px.</li>
-        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 39 đuôi 2 cấp phổ biến (10 đuôi <code>.vn</code> + 29 đuôi quốc tế), không nhúng toàn bộ Public Suffix List để giữ file WOFF2 ở mức ~93 KB.</li>
+        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List và 29 đuôi quốc tế phổ biến, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
         <li><strong>Chỉ áp dụng cho URL có scheme <code>http://</code> / <code>https://</code>:</strong> Không bắt các domain đứng trơn để tránh tô màu nhầm tên file như <code>report.pdf</code> hay phiên bản <code>v1.2.3</code>.</li>
       </ul>
     </div>
   </section>
 
   <footer>
-    <span>PhishGuard Sans v0.1 · 93 KB WOFF2 · 41 KB GSUB · 0 JS</span>
+    <span>PhishGuard Sans v0.1 · 131 KB WOFF2 · 92 KB GSUB · 0 JS</span>
     <span>Derived from Inter (SIL OFL 1.1)</span>
   </footer>
 </main>
