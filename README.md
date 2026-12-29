@@ -110,6 +110,10 @@ python3 -m http.server 8765
 # Then visit http://localhost:8765/demo/
 ```
 
+## Phones
+
+`web/` is a page where people paste or share a message to check its links. See `web/README.md`. Apps such as Zalo and Messages do not let users change their font, so the font alone cannot help there.
+
 ## Browser extension (prototype)
 
 `extension/` looks up reported sites and domain age, which a font cannot do. See `extension/README.md`.

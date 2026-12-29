@@ -1,4 +1,5 @@
-import { YOUNG_DAYS, findLink, findReport, officialName, parseLink, rdapServer, registrationDate, rootDomain, verdict } from "./check.js";
+import { YOUNG_DAYS, findLink, findReport, officialName, parseLink, platformOf, rdapServer, registrationDate, rootDomain, verdict } from "./check.js";
+import { fontMarks } from "./marks.js";
 import { getBlocklist, getLists, updateBlocklist } from "./data.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,21 +10,6 @@ const TITLES = {
   unknown: "Chưa có dữ liệu về trang này",
 };
 let run = 0;
-
-/** True if the font puts a badge on the link. Badges add width, so the rules live only in the font. */
-async function fontMarks(url) {
-  await document.fonts.load('16px "PhishGuard Sans"');
-  const width = (features) => {
-    const span = document.createElement("span");
-    span.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:16px "PhishGuard Sans";font-feature-settings:${features}`;
-    span.textContent = url.href.replace(/^http:/, "https:"); // plain http alone is not a scam sign
-    document.body.append(span);
-    const w = span.getBoundingClientRect().width;
-    span.remove();
-    return w;
-  };
-  return width('"calt" 1, "ss02" 1') - width('"calt" 1') > 1;
-}
 
 async function domainAge(domain) {
   const { bootstrap } = await chrome.storage.local.get("bootstrap");
@@ -55,9 +41,10 @@ async function check(url) {
   const block = await getBlocklist();
   const root = rootDomain(url.hostname, new Set(lists.suffixes));
   const hosting = lists.hosting.find((x) => url.hostname.endsWith("." + x));
+  const platform = platformOf(url.hostname, lists);
   const facts = {
     report: findReport(url, block),
-    official: officialName(url.hostname, lists),
+    official: platform ? null : officialName(url.hostname, lists),
     marked: await fontMarks(url),
   };
   const shortener = lists.shorteners.includes(root);
@@ -66,12 +53,13 @@ async function check(url) {
   $("root").textContent = root;
   if (facts.report) reasons.push(`"${facts.report}" có trong danh sách của Chống Lừa Đảo.`);
   else if (!block.updated) reasons.push("Chưa tải được danh sách lừa đảo, nên chưa đối chiếu được.");
+  if (platform) reasons.push(`Ai cũng đăng được nội dung trên ${platform}, nên hãy xem kỹ người gửi.`);
   if (facts.official) reasons.push(`Thuộc về: ${facts.official}.`);
   if (shortener) reasons.push("Link rút gọn che mất địa chỉ thật.");
   else if (facts.marked && !facts.official) reasons.push("Tên miền có dấu hiệu bất thường, xem phần tô màu ở trên.");
   if (hosting) reasons.push(`Nằm trên ${hosting}, nơi ai cũng tạo trang được miễn phí.`);
   show(url, facts, reasons);
-  if (facts.report || facts.official || shortener || hosting || !/[a-z]/i.test(root)) return;
+  if (facts.report || facts.official || platform || shortener || hosting || !/[a-z]/i.test(root)) return;
 
   const waiting = [...reasons, "Đang tra ngày đăng ký tên miền…"];
   show(url, facts, waiting);

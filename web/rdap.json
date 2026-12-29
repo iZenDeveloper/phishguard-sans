@@ -1,0 +1,30 @@
+{
+ "_source": "https://data.iana.org/rdap/dns.json, 2026-12-29",
+ "services": [
+  [["com"], ["https://rdap.verisign.com/com/v1/"]],
+  [["net"], ["https://rdap.verisign.com/net/v1/"]],
+  [["cc"], ["https://tld-rdap.verisign.com/cc/v1/"]],
+  [["org"], ["https://rdap.publicinterestregistry.org/rdap/"]],
+  [["info", "live", "pro", "life", "asia", "digital", "today"], ["https://rdap.identitydigital.services/rdap/"]],
+  [["online", "site", "store", "fun", "space", "pw"], ["https://rdap.radix.host/rdap/"]],
+  [["xyz"], ["https://rdap.centralnic.com/xyz/"]],
+  [["icu"], ["https://rdap.centralnic.com/icu/"]],
+  [["cyou"], ["https://rdap.centralnic.com/cyou/"]],
+  [["sbs"], ["https://rdap.centralnic.com/sbs/"]],
+  [["cfd"], ["https://rdap.centralnic.com/cfd/"]],
+  [["bond"], ["https://rdap.centralnic.com/bond/"]],
+  [["help"], ["https://rdap.centralnic.com/help/"]],
+  [["autos"], ["https://rdap.centralnic.com/autos/"]],
+  [["homes"], ["https://rdap.centralnic.com/homes/"]],
+  [["top"], ["https://rdap.zdnsgtld.com/top/"]],
+  [["vip"], ["https://rdap.nic.vip/"]],
+  [["club"], ["https://rdap.nic.club/"]],
+  [["shop"], ["https://rdap.gmoregistry.net/rdap/"]],
+  [["app", "dev"], ["https://pubapi.registry.google/rdap/"]],
+  [["click"], ["https://rdap.registry.click/rdap/"]],
+  [["link"], ["https://rdap.uniregistry.net/rdap/"]],
+  [["biz"], ["https://rdap.nic.biz/"]],
+  [["win"], ["https://rdap.nic.win/"]],
+  [["buzz"], ["https://rdap.nic.buzz/"]]
+ ]
+}

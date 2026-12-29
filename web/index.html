@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kiểm tra link lừa đảo</title>
+<meta name="claude:search" content="Công cụ kiểm tra link lừa đảo cho điện thoại. Dán cả tin nhắn SMS hoặc Zalo vào ô, trang cho biết tên miền thật, link có trong danh sách bị báo cáo hay không và nên làm gì. Nền trắng, kết quả là một mảng màu lớn đỏ, vàng, xanh hoặc xám. Còn gọi là phishing checker, scam link checker.">
+<meta name="description" content="Dán tin nhắn vào để xem link có bị báo cáo lừa đảo không. Tin nhắn không rời khỏi điện thoại của bạn.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<style>
+@font-face{font-family:"PhishGuard Sans";src:url("PhishGuardSans.woff2") format("woff2")}
+:root{color-scheme:light;--bg:#fff;--ink:#101418;--soft:#4b5563;--field:#f1f2f4;--line:#8b939e;--act:#1e3a8a;--on-act:#fff;--box:#fff;--palette:normal}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101418;--ink:#f3f4f6;--soft:#aeb6c1;--field:#1d232a;--line:#6b7480;--act:#bfdbfe;--on-act:#101418;--box:#0f172a;--palette:dark}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101418;--ink:#f3f4f6;--soft:#aeb6c1;--field:#1d232a;--line:#6b7480;--act:#bfdbfe;--on-act:#101418;--box:#0f172a;--palette:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+.in{max-width:680px;margin-inline:auto;padding-inline:18px}
+h1,h2,p,ul,ol{margin:0}
+button{font:inherit;font-weight:600;line-height:1.2;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.link{font-family:"PhishGuard Sans",system-ui,sans-serif;font-feature-settings:"calt" 1,"ss03" 1;font-palette:var(--palette);white-space:nowrap;overflow-x:auto;background:var(--box);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:17px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-block:22px 18px}
+h1{font-size:clamp(30px,8.5vw,44px);line-height:1.08;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+label{display:block;margin:10px 0 8px;color:var(--soft)}
+#message{width:100%;min-height:118px;resize:vertical;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:18px 18px 18px 5px;padding:14px 16px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#paste{background:var(--act);color:var(--on-act);border-color:var(--act);flex:1 1 150px;justify-content:center}
+</style>
+<header class="in">
+  <h1>Link này có lừa đảo không?</h1>
+  <label for="message">Dán cả tin nhắn vào đây</label>
+  <textarea id="message" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+  <div class="row">
+    <button id="paste" type="button">Dán tin nhắn</button>
+    <button id="clear" type="button">Xóa</button>
+  </div>
+</header>
+
+<style>
+#results{display:grid}
+.slab{background:#e4e6ea;color:#101418;padding-block:24px 28px;--soft:#374151}
+.slab+.slab{border-top:6px solid var(--bg)}
+.slab[data-v=reported]{background:#b91c1c;color:#fff}
+.slab[data-v=suspicious]{background:#fde047}
+.slab[data-v=official]{background:#bfdbfe}
+.slab .in{display:grid;gap:12px}
+.slab h2{font-size:clamp(25px,7vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+.real{font-size:17px}
+.real b{display:block;font-size:clamp(24px,7.4vw,38px);line-height:1.15;overflow-wrap:anywhere}
+.slab ul{padding-left:20px;display:grid;gap:4px}
+.do{font-weight:600}
+.slab .row{margin-top:2px}
+</style>
+<main id="results" aria-live="polite"></main>
+
+<style>
+.more{padding-block:34px 0}
+.more h2{font-size:24px;line-height:1.2;font-weight:800;margin-bottom:12px}
+.more ol{padding-left:22px;display:grid;gap:8px}
+.more h3{font-size:17px;margin:18px 0 6px}
+.key{display:grid;gap:14px;padding:0;list-style:none}
+.key .link{background:var(--field);margin-bottom:4px}
+footer{padding-block:34px 44px;color:var(--soft);font-size:15px;display:grid;gap:10px}
+footer a{color:inherit}
+</style>
+<section class="in more" id="faster">
+  <h2>Kiểm tra nhanh hơn</h2>
+  <h3>Android</h3>
+  <ol>
+    <li>Mở menu của Chrome, chọn "Thêm vào màn hình chính" hoặc "Cài đặt ứng dụng".</li>
+    <li>Khi có tin nhắn lạ, bấm giữ tin nhắn, chọn Chia sẻ rồi chọn PhishGuard.</li>
+  </ol>
+  <h3>iPhone</h3>
+  <ol>
+    <li>Trong Safari, bấm nút Chia sẻ rồi chọn "Thêm vào MH chính".</li>
+    <li>Khi có tin nhắn lạ, sao chép tin nhắn, mở PhishGuard và bấm "Dán tin nhắn".</li>
+  </ol>
+  <button id="install" type="button" hidden style="margin-top:16px">Cài vào điện thoại</button>
+</section>
+<section class="in more">
+  <h2>Màu trong link nghĩa là gì</h2>
+  <ul class="key">
+    <li><div class="link">https://portal.vietcombank.com.vn/login</div>Xanh: tên miền thật của link. Xanh không có nghĩa là an toàn.</li>
+    <li><div class="link">https://khuyenmai.pages.dev</div>Vàng: có dấu hiệu hay gặp ở trang lừa đảo, hãy nhìn kỹ.</li>
+    <li><div class="link">https://bidv-the.com</div>Cam: tên ngân hàng, cơ quan hoặc từ mồi nằm sai chỗ.</li>
+    <li><div class="link">https://vietcombank.com.vn@evil.com</div>Đỏ: cố tình che tên miền thật.</li>
+  </ul>
+</section>
+<footer class="in">
+  <p>Tin nhắn được kiểm tra ngay trên điện thoại của bạn. Chỉ tên miền được gửi đến nơi quản lý đuôi tên miền đó, để xem ngày đăng ký.</p>
+  <p id="status">Đang tải danh sách trang bị báo cáo…</p>
+  <p>Danh sách do cộng đồng <a href="https://chongluadao.vn/">Chống Lừa Đảo</a> đóng góp và có thể có nhầm lẫn. Trang này không thuộc dự án đó.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

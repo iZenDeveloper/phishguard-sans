@@ -12,11 +12,19 @@ export function parseLink(text) {
   }
 }
 
-/** First link in a text message, with or without https://. */
-export function findLink(text) {
-  const m = text.match(/https?:\/\/[^\s<>"]+/i) || text.match(/(?:[\p{L}\p{N}_-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#][^\s<>"]*)?/u);
-  return m ? parseLink(m[0].replace(/[.,;:!?)\]}'”’]+$/, "")) : null;
+const LINKS = /https?:\/\/[^\s<>"]+|(?<![\p{L}\p{N}@._-])(?:[\p{L}\p{N}_-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#][^\s<>"]*)?(?!@)/giu;
+
+/** All links in a text message, with or without https://. E-mail addresses are left out. */
+export function findLinks(text) {
+  const found = new Map();
+  for (const [m] of text.matchAll(LINKS)) {
+    const u = parseLink(m.replace(/[.,;:!?)\]}'”’]+$/, ""));
+    if (u) found.set(u.href, u);
+  }
+  return [...found.values()];
 }
+
+export const findLink = (text) => findLinks(text)[0] ?? null;
 
 const isIp = (host) => host.startsWith("[") || /^\d+(\.\d+){3}$/.test(host);
 
@@ -36,6 +44,10 @@ export function parseBlocklist(text, lists) {
   for (const line of text.split("\n")) {
     const s = line.trim();
     if (!/^(https?:\/\/)?[^/#]+\.[^/#]+/i.test(s)) continue;
+    if (/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(s)) { // plain names, nearly all of the list: skip the slow URL parser
+      if (!suffixes.has(s) && !officialName(s, lists)) hosts.push(s);
+      continue;
+    }
     let u;
     try { u = new URL("http://" + s.replace(/^https?:\/\//i, "")); } catch { continue; }
     if (u.pathname !== "/" || u.search) pages.push(u.host + u.pathname + u.search);
@@ -53,6 +65,11 @@ export function officialName(host, lists) {
     if (i > 0 && lists.officialSuffixes.includes(d)) return "Cơ quan nhà nước";
   }
   return null;
+}
+
+/** The platform whose users, not its owner, write the page behind this link. */
+export function platformOf(host, lists) {
+  return lists.platforms.find((d) => host === d || host.endsWith("." + d)) ?? null;
 }
 
 /** The blocklist entry that covers this URL, or null. A listed domain also covers its subdomains. */

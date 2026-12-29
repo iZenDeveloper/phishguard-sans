@@ -15,7 +15,7 @@ The popup says "reported", "suspicious", "on the list of official domains" or "n
 1. Open `chrome://extensions` and turn on Developer mode.
 2. Choose "Load unpacked" and pick this `extension` folder.
 
-After changing the font or `src/brands.json`, run `src/build_font.py` and then `extension/build.py`.
+After changing the font or `src/brands.json`, run `src/build_font.py` and then `src/build_apps.py`.
 Test with `node tests/test_extension.mjs`.
 
 ## Known limits

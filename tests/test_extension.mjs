@@ -30,11 +30,17 @@ assert.equal(c.officialName("dichvucong.gov.vn", lists) !== null, true);
 assert.equal(c.officialName("abc.gov.vn", lists), "Cơ quan nhà nước");
 assert.equal(c.officialName("vietcombank.com.vn.evil.top", lists), null);
 
+assert.equal(c.platformOf("m.facebook.com", lists), "facebook.com");
+assert.equal(c.platformOf("notfacebook.com", lists), null);
+assert.equal(c.platformOf("sites.google.com", lists), "sites.google.com");
+assert.equal(c.platformOf("google.com", lists), null);
+
 for (const [text, href] of [
   ["Vietcombank: xac minh tai vietcombank.vn-cbs.xyz.", "https://vietcombank.vn-cbs.xyz/"],
   ["Mo https://a.top/x?y=1, truoc 24h", "https://a.top/x?y=1"], ["bcavneid.com/dinh-danh", "https://bcavneid.com/dinh-danh"],
   ["không có gì", null], ["", null], ["javascript:alert(1)", null], ["số dư 1.500.000đ", null],
 ]) assert.equal(c.findLink(text)?.href ?? null, href, text);
+assert.deepEqual(c.findLinks("Vao a.top hoac https://b.vip/x, mail c@d.com, a.top").map((u) => u.href), ["https://a.top/", "https://b.vip/x"]);
 assert.equal(c.parseLink("chrome://settings"), null);
 
 assert.equal(c.registrationDate({ events: [{ eventAction: "expiration", eventDate: "2030-01-01" }, { eventAction: "registration", eventDate: "2026-12-01T00:00:00Z" }] }).getUTCFullYear(), 2026);
