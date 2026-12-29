@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhishGuard Sans v0.1 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
+<style>
+@font-face {
+  font-family: "PhishGuard Sans";
+  src: url("../dist/PhishGuardSans.woff2") format("woff2"),
+       url("../dist/PhishGuardSans.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --paper: #f8fafc;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --rule: #e2e8f0;
+  --blue: #1e3a8a;
+  --blue-bg: #dbeafe;
+  --red: #b91c1c;
+  --red-bg: #fee2e2;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  width: min(100% - 32px, 1080px);
+  margin: 0 auto;
+  padding: 28px 0 56px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+.brand-dot {
+  display: inline-flex;
+  gap: 3px;
+}
+.brand-dot i {
+  width: 8px;
+  height: 16px;
+  border-radius: 2px;
+  display: inline-block;
+  transform: skew(-14deg);
+}
+.downloads {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 120ms, border-color 120ms;
+}
+.btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.primary:hover { background: #1e293b; }
+.btn small { font: 500 11px/1 var(--mono); opacity: 0.78; }
+
+.hero { padding: 32px 0 22px; }
+h1 {
+  margin: 0 0 10px;
+  font-size: clamp(34px, 5vw, 54px);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+h1 small {
+  font: 600 13px/1 var(--mono);
+  color: var(--muted);
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.lead {
+  margin: 0;
+  max-width: 720px;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+/* Pure-CSS toggles (ZERO JavaScript!) */
+.toggle-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 22px 0 14px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.switch .sw-text {
+  display: inline-block;
+}
+.switch .pill {
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  position: relative;
+  transition: background 140ms;
+}
+.switch .pill::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 140ms;
+}
+#pg-on:checked ~ .controls label[for="pg-on"],
+#badges-on:checked ~ .controls label[for="badges-on"] {
+  border-color: var(--blue);
+  background: #eff6ff;
+  color: var(--blue);
+}
+#pg-on:checked ~ .controls label[for="pg-on"] .pill { background: var(--blue); }
+#pg-on:checked ~ .controls label[for="pg-on"] .pill::after { transform: translateX(14px); }
+#badges-on:checked ~ .controls label[for="badges-on"] .pill { background: var(--red); }
+#badges-on:checked ~ .controls label[for="badges-on"] .pill::after { transform: translateX(14px); }
+
+/* Font feature state controlled purely by checkboxes */
+.pg-sample {
+  font-family: "PhishGuard Sans", sans-serif;
+  font-feature-settings: "calt" 0, "ss01" 0;
+  font-variant-ligatures: contextual;
+}
+#pg-on:checked ~ .pg-scope .pg-sample {
+  font-feature-settings: "calt" 1, "ss01" 0;
+}
+#pg-on:checked ~ #badges-on:checked ~ .pg-scope .pg-sample {
+  font-feature-settings: "calt" 1, "ss01" 1;
+}
+
+.status-note {
+  margin-left: auto;
+  font: 600 12px/1 var(--mono);
+  color: var(--muted);
+}
+
+.playground {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.playground-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+textarea.pg-sample {
+  width: 100%;
+  min-height: 220px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 16px;
+  background: #fdfefe;
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1.75;
+  resize: vertical;
+  outline: none;
+}
+textarea.pg-sample:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+section { margin-top: 34px; }
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.card h3 > span:first-child {
+  display: inline-block;
+}
+.tag {
+  font: 700 10.5px/1 var(--mono);
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--muted);
+}
+.tag.danger { background: var(--red-bg); color: var(--red); }
+.tag.warn { background: var(--amber-bg); color: var(--amber); }
+.tag.ok { background: var(--blue-bg); color: var(--blue); }
+.card p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sample-box {
+  background: #f8fafc;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.sample-box + .sample-box { margin-top: 6px; }
+.sample-box.prose { white-space: normal; font-size: 15px; }
+
+.info-box {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--amber);
+  border-radius: 10px;
+  padding: 16px 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.info-box h2 { font-size: 16px; color: var(--ink); margin-bottom: 8px; }
+.info-box ul { margin: 8px 0 0; padding-left: 20px; }
+.info-box li { margin-bottom: 6px; }
+code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  background: #f1f5f9;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  overflow-x: auto;
+  font: 13px/1.55 var(--mono);
+  margin: 10px 0 0;
+}
+pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  border-radius: 0;
+}
+footer {
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  font: 500 12px/1.4 var(--mono);
+  color: var(--muted);
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true">
+        <i style="background:#94a3b8"></i>
+        <i style="background:#1e3a8a"></i>
+        <i style="background:#dc2626"></i>
+      </span>
+      OpenType Anti-Phishing Font · 0 KB JavaScript
+    </div>
+    <nav class="downloads" aria-label="Download fonts">
+      <a class="btn primary" href="../dist/PhishGuardSans.woff2" download="PhishGuardSans.woff2">
+        Tải WOFF2 <small>93 KB</small>
+      </a>
+      <a class="btn" href="../dist/PhishGuardSans.ttf" download="PhishGuardSans.ttf">
+        Tải TTF <small>757 KB</small>
+      </a>
+      <a class="btn" href="../dist/OFL.txt" download="OFL.txt">OFL 1.1</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>PhishGuard Sans<small>v0.1</small></h1>
+    <p class="lead">
+      Trang này <strong>không có bất kỳ thẻ <code>&lt;script&gt;</code> nào</strong>.
+      Mọi hiệu ứng làm nổi bật tên miền gốc (<code>eTLD+1</code>), làm mờ subdomain đánh lừa
+      và tô đỏ dấu hiệu phishing đều chạy bằng bảng OpenType <code>GSUB</code> + <code>COLRv0/CPALv0</code>
+      ngay bên trong file font.
+    </p>
+  </div>
+
+  <!-- Pure CSS state checkboxes -->
+  <input class="toggle-input" type="checkbox" id="pg-on" checked>
+  <input class="toggle-input" type="checkbox" id="badges-on">
+
+  <div class="controls">
+    <label class="switch" for="pg-on"><span class="pill"></span><span class="sw-text">Bật PhishGuard (<code>calt</code>)</span></label>
+    <label class="switch" for="badges-on"><span class="pill"></span><span class="sw-text">Hiện nhãn cảnh báo (<code>ss01</code>)</span></label>
+    <span class="status-note">Tắt công tắc đầu tiên để so sánh trước / sau</span>
+  </div>
+
+  <div class="pg-scope">
+    <div class="playground">
+      <div class="playground-label">
+        <span>Ô gõ thử trực tiếp (offline · copy-paste giữ nguyên text gốc)</span>
+        <span>Hỗ trợ ASCII, Tiếng Việt, Cyrillic, Greek</span>
+      </div>
+      <textarea class="pg-sample" spellcheck="false" autocorrect="off" autocapitalize="off">https://ebank.portal.vcb.com.vn/login
+https://vcb.com.vn.secure-login.phish.top/otp
+https://www.google.com@evil.xyz/signin
+https://auth.xn--pypal-4ve.com/login
+https://pаypal.com/login
+http://185.220.101.4/admin
+http://127.0.0.1:3000/test
+Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textarea>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--blue-bg);border:1px solid var(--blue)"></i> Tên miền gốc thật (eTLD+1)</span>
+        <span><i class="sw" style="background:#cbd5e1"></i> Subdomain / path làm mờ</span>
+        <span><i class="sw" style="background:var(--red-bg);border:1px solid var(--red)"></i> Userinfo @ / Punycode / Homograph / IP thô</span>
+        <span><i class="sw" style="background:var(--amber-bg);border:1px solid var(--amber)"></i> Giao thức <code>http://</code> thiếu TLS</span>
+        <span><i class="sw" style="background:#dc2626"></i> Ký tự ẩn / Trojan Source (tùy engine)</span>
+      </div>
+    </div>
+
+    <section>
+      <h2>6 kịch bản tấn công được xử lý ngay trong font</h2>
+      <div class="grid">
+        <div class="card">
+          <h3><span>Subdomain &amp; .com.vn spoofing</span> <span class="tag ok">eTLD+1</span></h3>
+          <p>Nhận diện tên miền cấp 2 như <code>.com.vn</code>, <code>.co.uk</code>, <code>.com.au</code>; làm mờ toàn bộ subdomain đánh lừa.</p>
+          <div class="sample-box pg-sample">https://ebank.portal.vcb.com.vn/login</div>
+          <div class="sample-box pg-sample">https://vcb.com.vn.verify.evil.top/otp</div>
+          <div class="sample-box pg-sample">https://paypal.com.check.scam.co.uk/auth</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Giả mạo Userinfo (<code>@</code>)</span> <span class="tag danger">SPOOF</span></h3>
+          <p>Trình duyệt bỏ qua mọi thứ trước dấu <code>@</code> khi điều hướng. Font bôi đỏ phần giả mạo và làm nổi tên miền thật phía sau.</p>
+          <div class="sample-box pg-sample">https://www.google.com@evil.xyz/signin</div>
+          <div class="sample-box pg-sample">https://user:pass@bank.com.fake.net:8080/x</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Punycode IDN (<code>xn--</code>)</span> <span class="tag danger">IDN</span></h3>
+          <p>Bắt nhãn bắt đầu bằng <code>xn--</code> ở cả root domain lẫn subdomain, không cần tra bảng DNS.</p>
+          <div class="sample-box pg-sample">https://xn--pple-43d.com/store</div>
+          <div class="sample-box pg-sample">https://auth.xn--pypal-4ve.com/login</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Homograph Cyrillic / Greek</span> <span class="tag danger">HOMO</span></h3>
+          <p>Tô đỏ chữ <code>а</code> (Cyrillic U+0430) hoặc <code>аррӏе</code> giả dạng Latin, nhưng giữ nguyên chữ Nga thật như <em>Привет мир</em>.</p>
+          <div class="sample-box pg-sample">https://pаypal.com/login</div>
+          <div class="sample-box pg-sample">https://аррӏе.com/verify</div>
+          <div class="sample-box pg-sample prose">Văn bản thật: Привет мир · Москва</div>
+        </div>
+
+        <div class="card">
+          <h3><span>IPv4 thô &amp; <code>http://</code></span> <span class="tag warn">NO-TLS</span></h3>
+          <p>Cảnh báo địa chỉ IPv4 trần và giao thức <code>http://</code>; tự whitelist <code>127.0.0.1</code> và không bắt nhầm <code>123.example.com</code>.</p>
+          <div class="sample-box pg-sample">http://185.220.101.4/admin</div>
+          <div class="sample-box pg-sample">http://127.0.0.1:3000/test</div>
+          <div class="sample-box pg-sample">https://1.2.3.4.evil.com/a</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Văn bản thường &amp; query URL</span> <span class="tag ok">CLEAN</span></h3>
+          <p>Không làm hỏng email, số tiền tiếng Việt, version phần mềm, hoặc <code>https://google.com</code> lồng trong tham số query.</p>
+          <div class="sample-box pg-sample">https://sub.evil.xyz:8443/api?next=https://google.com</div>
+          <div class="sample-box pg-sample prose">Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và file report.pdf.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Trojan Source &amp; ký tự ẩn</h2>
+      <div class="card">
+        <p>Các codepoint điều hướng Bidi/Zero-Width (<code>U+200B..U+200D</code>, <code>U+FEFF</code>, <code>U+202A..U+202E</code>, <code>U+2066..U+2069</code>) đều được ánh xạ trong <code>cmap</code> sang glyph <code>invis_alert</code> (chấm than trắng trên nền đỏ). Lưu ý: nhiều trình duyệt/HarfBuzz mặc định ẩn codepoint <em>default-ignorable</em> trừ khi host bật cờ <code>PRESERVE_DEFAULT_IGNORABLES</code>.</p>
+        <div class="sample-box pg-sample prose">Thử mẫu có U+200B (ZWSP) và U+202E (RLO): https://pay&#x200b;pal.com &nbsp;·&nbsp; admin&#x202e;_check</div>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Cách dùng trên website hoặc desktop</h2>
+    <pre><code>@font-face {
+  font-family: "PhishGuard Sans";
+  src: url("/PhishGuardSans.woff2") format("woff2");
+}
+.url-safe {
+  font-family: "PhishGuard Sans", sans-serif;
+  font-feature-settings: "calt" 1;          /* Bật phát hiện phishing */
+  /* font-feature-settings: "calt" 1, "ss01" 1;  Hiện thêm nhãn [SPOOF]/[IDN]/[IP]/[HOMO]/[NO-TLS] */
+}</code></pre>
+  </section>
+
+  <section>
+    <div class="info-box">
+      <h2>Giới hạn kỹ thuật cần biết (nói thẳng)</h2>
+      <ul>
+        <li><strong>Lớp hỗ trợ mắt người, không phải tường lửa:</strong> Bất kỳ ai đổi font, tắt <code>calt</code>, hoặc xuống dòng/đổi style giữa URL đều vô hiệu hóa được hiển thị. Luôn kết hợp kiểm soát phía backend và trình duyệt.</li>
+        <li><strong>Tách script run của trình duyệt:</strong> Chromium/Safari tách văn bản Latin và Cyrillic/Greek thành các run khác nhau khi shaping. PhishGuard xử lý điều này bằng pass phát hiện chuỗi ký tự Cyrillic/Greek thuần giả dạng Latin (<em>isolated confusable</em>), nhưng trade-off là các từ 1 chữ Nga như <code>а</code>/<code>с</code>/<code>о</code> đứng độc lập cũng có thể bị tô đỏ.</li>
+        <li><strong>Ký tự default-ignorable:</strong> Đã ánh xạ đúng trong <code>cmap</code> và pass test HarfBuzz khi bật <code>PRESERVE_DEFAULT_IGNORABLES</code>, nhưng ở chế độ mặc định trình duyệt có thể tự thay bằng khoảng trắng rộng 0px.</li>
+        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 39 đuôi 2 cấp phổ biến (10 đuôi <code>.vn</code> + 29 đuôi quốc tế), không nhúng toàn bộ Public Suffix List để giữ file WOFF2 ở mức ~93 KB.</li>
+        <li><strong>Chỉ áp dụng cho URL có scheme <code>http://</code> / <code>https://</code>:</strong> Không bắt các domain đứng trơn để tránh tô màu nhầm tên file như <code>report.pdf</code> hay phiên bản <code>v1.2.3</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>PhishGuard Sans v0.1 · 93 KB WOFF2 · 41 KB GSUB · 0 JS</span>
+    <span>Derived from Inter (SIL OFL 1.1)</span>
+  </footer>
+</main>
+</body>
+</html>
