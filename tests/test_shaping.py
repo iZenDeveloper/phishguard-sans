@@ -26,15 +26,15 @@ def load_shaper(path: Path):
 def classify_glyph(gname: str) -> str:
     if gname == "invis_alert":
         return "invis"
-    if gname.endswith(".proto_ok"):
+    if gname.endswith((".proto_ok",)):
         return "proto_ok"
-    if gname.endswith(".proto_http"):
+    if gname.endswith((".proto_http", ".http_end")):
         return "proto_http"
     if gname.endswith(".sub"):
         return "sub"
     if gname.endswith(".root"):
         return "root"
-    if gname.endswith((".danger", ".puny_start", ".ip_start", ".homo_start", ".idn_start")):
+    if gname.endswith((".danger", ".puny_start", ".ip_start", ".homo_start", ".idn_start", ".uinfo_start", ".v6_start", ".pct_start")):
         return "danger"
     if gname.endswith((".brand", ".brand_start", ".gov_start", ".lure_start")):
         return "brand"
@@ -44,7 +44,7 @@ def classify_glyph(gname: str) -> str:
         return "path"
     if "." in gname:
         suf = gname.split(".", 1)[1]
-        if suf in ("auth", "uinfo", "tld", "tld_end", "ip1", "ip2", "ip3", "ip4", "num", "hexn", "ux", "off", "osub", "conf_only") or suf.endswith(("_al", "_ar")):
+        if suf in ("auth", "uinfo", "tld", "tld_end", "ip1", "ip2", "ip3", "ip4", "num", "hexn", "ux", "off", "osub", "conf_only", "pdot_auth", "pdot_root", "v6") or suf.endswith(("_al", "_ar")):
             return f"LEAKED:{suf}"
     return "prose"
 
@@ -289,7 +289,7 @@ def main() -> None:
         ("21g @ after the path starts is not userinfo", [https, ("google.com", root), ("/a!@evil.xyz", path)]),
         # 22. Punctuation that browsers keep inside the host
         ("22a comma in host", [https, ("vietcombank", brand), (".com.vn,login.", sub), ("evil.xyz", root), ("/otp", path)]),
-        ("22b percent-encoded dot in host", [https, ("google.com%2elogin.", sub), ("evil.xyz", root), ("/", path)]),
+        ("22b percent-encoded dot in host", [https, ("google.com", sub), ("%2e", bad), ("login.", sub), ("evil.xyz", root), ("/", path)]),
         ("22c punctuation before a dot", [https, ("google.com!.", sub), ("evil.xyz", root), ("/", path)]),
         ("22d fraction slash in host", [https, ("google.com", sub), ("\u2044", bad), ("login.", sub), ("evil.xyz", root)]),
         ("22e division slash in host", [https, ("google.com", sub), ("\u2215", bad), ("login.", sub), ("evil.xyz", root)]),
@@ -473,6 +473,40 @@ def main() -> None:
     cpal = TTFont(str(FONT_PATH))["CPAL"]
     assert len(cpal.palettes) == 2 and cpal.paletteTypes == [1, 2], "FAIL [36 palettes]"
     print("  PASS [36 light and dark palettes]")
+
+    # 37. Percent-encoded dot (%2e / %2E) and %XX host obfuscation
+    for name, segments in [
+        ("37a microsoft.com%2eevil.xyz", [https, ("login.microsoft.com", sub), ("%2e", bad), ("evil.xyz", root), ("/x", path)]),
+        ("37b vietcombank.com.vn%2eevil.xyz", [https, ("vietcombank", brand), (".com.vn", sub), ("%2e", bad), ("evil.xyz", root), ("/x", path)]),
+        ("37c google%2ecom", [https, ("google", root), ("%2e", bad), ("com", root), ("/x", path)]),
+        ("37d uppercase %2E", [https, ("google.com", sub), ("%2E", bad), ("evil.xyz", root), ("/x", path)]),
+        ("37e %6f in host, %20 in path", [https, ("g", root), ("%6f", bad), ("ogle.com", root), ("/a%20b", path)]),
+    ]:
+        assert_segments(font, order, "".join(t for t, _ in segments), segments, name)
+
+    # 38. Bracketed IPv6 literal hosts (whitelist [::1])
+    http = ("http://", "proto_http")
+    for name, segments in [
+        ("38a IPv6 with http://", [http, ("[2001:db8::1]", bad), ("/admin", path)]),
+        ("38b IPv6 mapped IPv4 + port", [https, ("[::ffff:192.0.2.1]", bad), (":8443/login", path)]),
+        ("38c IPv6 localhost [::1] whitelisted", [http, ("[::1]", root), (":3000/api", path)]),
+        ("38d userinfo @ IPv6", [https, ("bank.com@", bad), ("[2001:db8::1]", bad), ("/x", path)]),
+        ("38e unclosed IPv6 reverts", [https, ("[abc", text)]),
+        ("38f code bracket after URL", [("fetch('", text), https, ("a.com", root), ("')[0]", text)]),
+    ]:
+        assert_segments(font, order, "".join(t for t, _ in segments), segments, name)
+
+    # 39. Simultaneous ss01 + ss02 must never duplicate badges
+    for url, must_have, forbidden in [
+        ("https://google.com@evil.xyz", "@[SPOOF]", "[GIẢ MẠO]"),
+        ("http://185.220.101.4/a", "http://[NO-TLS][IP]185.", "[KHÔNG BẢO MẬT]"),
+        ("http://[2001:db8::1]/a", "http://[NO-TLS][IP][2001:db8::1]/a", "[SỐ IP]"),
+        ("https://login.microsoft.com%2eevil.xyz/x", "[SPOOF]%2e", "[GIẢ MẠO]"),
+        ("https://bidv.top", "[BRAND?]bidv.top", "[NHÁI?]"),
+    ]:
+        got = rendered(url, "ss01", "ss02")
+        assert must_have in got and forbidden not in got, f"FAIL [39 ss01+ss02] {url}: {got!r}"
+        print(f"  PASS [39 ss01+ss02 no dup] -> {got}")
 
     # 20. calt OFF renders pure prose (no transformation)
     off_buckets = shape_buckets(font, order, "https://google.com@evil.xyz", {"calt": False})

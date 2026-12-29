@@ -8,7 +8,7 @@ An offline, zero-JavaScript anti-phishing OpenType font (`TTF` + `WOFF2`) derive
 
 | Signal | Visual style (`calt=1`) | Optional badge (`ss01=1`, Vietnamese with `ss02=1`) |
 |---|---|---|
-| Registrable root domain (`eTLD+1`, incl. all 82 `.vn` suffixes from the Public Suffix List, such as `.com.vn`, `.id.vn`, `.hanoi.vn`,, 29 common global ones like `.co.uk`, and 50 free-hosting suffixes like `.vercel.app` or `.github.io`) | Bold navy `#1e3a8a` on `#dbeafe` pill | — |
+| Registrable root domain (`eTLD+1`, incl. all 82 `.vn` suffixes from the Public Suffix List, such as `.com.vn`, `.id.vn`, `.hanoi.vn`, 29 common global ones like `.co.uk`, and 50 free-hosting suffixes like `.vercel.app` or `.github.io`) | Bold navy `#1e3a8a` on `#dbeafe` pill | — |
 | Deceptive subdomains & URL `:port/path?query` | Muted slate (`#94a3b8` / `#64748b`) | — |
 | Userinfo spoofing (`https://google.com@evil.xyz`, `https://google.com%2Flogin!@evil.xyz`) | Bold crimson `#b91c1c` on `#fee2e2` pill | `[SPOOF]` |
 | Punycode IDN labels (`xn--...`) | Bold crimson on `#fee2e2` pill | `[IDN]` |
@@ -19,7 +19,8 @@ An offline, zero-JavaScript anti-phishing OpenType font (`TTF` + `WOFF2`) derive
 | Link shorteners (`bit.ly`, `bom.so`, `by.com.vn`, ...) | Bold amber on `#fef3c7` pill | `[SHORT]` |
 | Capital `I`, small `l` and `0` in a host (`paypaI.com`) | Drawn as serifed `I`, tailed `l`, slashed `0` | — |
 | Accented Latin, IPA look-alikes and symbols in the host (`vietcombạnk.com`, `google.com⁄login.evil.xyz`, `google.com。evil.xyz`) | Only the odd character in bold crimson on `#fee2e2` pill | `[IDN]` |
-| Raw IPv4 hosts, incl. integer, hex and short forms (`3107316997`, `0xb9dc6504`, `192.168`); whitelists `127.0.0.1` | Bold crimson on `#fee2e2` pill | `[IP]` |
+| Percent-encoded host obfuscation (`%2e` / `%2E` label separator and any `%XX` in host) | Bold crimson on `#fee2e2` pill | `[SPOOF]` |
+| Raw IPv4 hosts, incl. integer, hex and short forms (`3107316997`, `0xb9dc6504`, `192.168`), and bracketed IPv6 hosts (`[2001:db8::1]`); whitelists `127.0.0.1` and `[::1]` | Bold crimson on `#fee2e2` pill | `[IP]` |
 | Insecure `http://` scheme | Bold amber `#b45309` on `#fef3c7` pill | `[NO-TLS]` |
 | Invisible / Trojan Source Bidi controls (`U+200B..U+200D`, `U+FEFF`, `U+202A..U+202E`, `U+2066..U+2069`) | Solid red `#dc2626` `[!]` glyph in `cmap` | — |
 
@@ -110,10 +111,10 @@ python3 -m http.server 8765
 - **Vietnamese IDNs are flagged too:** `https://tiếngviệt.vn` can be a legitimate domain. Its accented letters turn red, just like its `xn--` form.
 - **Browser script-run splitting:** Chromium/Blink and Safari split Latin and Cyrillic/Greek into separate shaping runs. To still catch `pаypal.com` and `аррӏе.com` in split runs, PhishGuard flags runs composed 100% of Latin-confusable Cyrillic/Greek letters with no adjacent non-confusable letter. Trade-off: standalone 1-letter Russian words like `а`/`с`/`о` can be flagged.
 - **Default-ignorable controls:** All 13 invisible/Trojan Source codepoints map to `invis_alert` in `cmap` and pass HarfBuzz tests with `HB_BUFFER_FLAG_PRESERVE_DEFAULT_IGNORABLES`, but default browser/HarfBuzz shaping hides default-ignorable codepoints unless the host disables hiding.
-- **Curated eTLD list:** Includes 82 `.vn` suffixes 29 common global ones and 50 free-hosting suffixes rather than the full Public Suffix List, keeping the WOFF2 file around 163 KB.
+- **Curated eTLD list:** Includes 82 `.vn` suffixes, 29 common global ones and 50 free-hosting suffixes rather than the full Public Suffix List, keeping the WOFF2 file compact.
 - **Word lists are static:** No amber does not mean safe. See the numbers above.
-- **Bare domains are opt-in:** By default only `http://` and `https://` URLs are styled. With `ss03`, a word typed right after a full stop (`đẹp.shop`) also counts as a domain. File names, versions, prices and email addresses stay plain.
-- **Tested in Chromium only:** Safari and Firefox have not been checked yet.
+- **Bare domains are opt-in:** By default only `http://` and `https://` URLs are styled. With `ss03`, a word typed right after a full stop (`đẹp.shop`) also counts as a domain. File names, versions, prices and email addresses stay plain (as a trade-off, bare strings with `@` such as `google.com@evil.xyz` without a scheme are also skipped as email addresses).
+- **Cross-engine coverage:** Verified on HarfBuzz (`uharfbuzz`), Chromium (`ego-browser`), and macOS CoreText (`CTLineCreateWithAttributedString`, 8/8 sample URLs shaped identically with zero lookup truncation). Safari browser UI, iOS, Windows DirectWrite, and Firefox have not been tested yet.
 
 ## License
 

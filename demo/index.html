@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PhishGuard Sans v0.3 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
+<title>PhishGuard Sans v0.4 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
 <style>
 @font-face {
   font-family: "PhishGuard Sans";
@@ -387,17 +387,17 @@ footer {
     </div>
     <nav class="downloads" aria-label="Download fonts">
       <a class="btn primary" href="../dist/PhishGuardSans.woff2" download="PhishGuardSans.woff2">
-        Tải WOFF2 <small>163 KB</small>
+        Tải WOFF2 <small>157 KB</small>
       </a>
       <a class="btn" href="../dist/PhishGuardSans.ttf" download="PhishGuardSans.ttf">
-        Tải TTF <small>937 KB</small>
+        Tải TTF <small>942 KB</small>
       </a>
       <a class="btn" href="../dist/OFL.txt" download="OFL.txt">OFL 1.1</a>
     </nav>
   </header>
 
   <div class="hero">
-    <h1>PhishGuard Sans<small>v0.3</small></h1>
+    <h1>PhishGuard Sans<small>v0.4</small></h1>
     <p class="lead">
       Trang này <strong>không có bất kỳ thẻ <code>&lt;script&gt;</code> nào</strong>.
       Mọi hiệu ứng làm nổi bật tên miền gốc (<code>eTLD+1</code>), làm mờ subdomain đánh lừa
@@ -439,6 +439,8 @@ https://dichvucong.dulieuquocgia.com
 https://dichvucong.gov.vn
 https://bit.ly/3xYz
 http://185.220.101.4/admin
+http://[2001:db8::1]/admin
+https://vietcombank.com.vn%2eevil.xyz/x
 Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textarea>
       <p class="blue-note"><strong>Màu xanh không có nghĩa là an toàn.</strong> Nó chỉ cho biết đâu là tên miền thật của đường link. Nhiều trang lừa đảo có tên lạ và không bị tô cam hay đỏ.</p>
       <div class="legend">
@@ -492,6 +494,8 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
           <div class="sample-box pg-sample">https://www.google.com@evil.xyz/signin</div>
           <div class="sample-box pg-sample">https://user:pass@bank.com.fake.net:8080/x</div>
           <div class="sample-box pg-sample">https://google.com%2Flogin@evil.xyz/</div>
+          <div class="sample-box pg-sample">https://vietcombank.com.vn%2eevil.xyz/x</div>
+          <div class="sample-box pg-sample">https://g%6fogle.com/a%20b</div>
         </div>
 
         <div class="card">
@@ -512,9 +516,11 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
         </div>
 
         <div class="card">
-          <h3><span>IPv4 thô &amp; <code>http://</code></span> <span class="tag warn">NO-TLS</span></h3>
-          <p>Cảnh báo địa chỉ IPv4 trần và giao thức <code>http://</code>; tự whitelist <code>127.0.0.1</code> và không bắt nhầm <code>123.example.com</code>.</p>
+          <h3><span>IPv4 / IPv6 thô &amp; <code>http://</code></span> <span class="tag warn">NO-TLS</span></h3>
+          <p>Cảnh báo địa chỉ IPv4 (kể cả integer/hex/rút gọn), IPv6 (<code>[...]</code>) và giao thức <code>http://</code>; tự whitelist <code>127.0.0.1</code>, <code>[::1]</code> và không bắt nhầm <code>123.example.com</code>.</p>
           <div class="sample-box pg-sample">http://185.220.101.4/admin</div>
+          <div class="sample-box pg-sample">http://[2001:db8::1]/admin</div>
+          <div class="sample-box pg-sample">http://[::1]:3000/api</div>
           <div class="sample-box pg-sample">http://127.0.0.1:3000/test</div>
           <div class="sample-box pg-sample">https://1.2.3.4.evil.com/a</div>
         </div>
@@ -565,7 +571,7 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
         <li><strong>Ký tự nằm ngoài font:</strong> Chữ Hán, emoji hay khoảng trắng trong URL làm đứt run, phần đứng trước có thể bị tô xanh sai. Với <code>google.com。evil.xyz</code>, Chromium cũng cắt run nên chỉ dấu <code>。</code> được tô đỏ. Dấu nháy hoặc ngoặc đứng trước dấu chấm (<code>google.com').evil.xyz</code>) cũng vậy, vì trông giống hệt code <code>fetch('…').then()</code>.</li>
         <li><strong>Tách script run của trình duyệt:</strong> Chromium/Safari tách văn bản Latin và Cyrillic/Greek thành các run khác nhau khi shaping. PhishGuard xử lý điều này bằng pass phát hiện chuỗi ký tự Cyrillic/Greek thuần giả dạng Latin (<em>isolated confusable</em>), nhưng trade-off là các từ 1 chữ Nga như <code>а</code>/<code>с</code>/<code>о</code> đứng độc lập cũng có thể bị tô đỏ.</li>
         <li><strong>Ký tự default-ignorable:</strong> Đã ánh xạ đúng trong <code>cmap</code> và pass test HarfBuzz khi bật <code>PRESERVE_DEFAULT_IGNORABLES</code>, nhưng ở chế độ mặc định trình duyệt có thể tự thay bằng khoảng trắng rộng 0px.</li>
-        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List 29 đuôi quốc tế phổ biến và 50 đuôi hosting miễn phí, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
+        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List, 29 đuôi quốc tế phổ biến và 50 đuôi hosting miễn phí, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
         <li><strong>Chỉ bắt được khoảng 1/5:</strong> Thử trên 17.000 trang lừa đảo do Chống Lừa Đảo thu thập, font đánh dấu 20%. Phần còn lại có tên vô nghĩa hoặc tên lạ, nhìn địa chỉ không thể biết. Ngược lại, khoảng 1% trang <code>.vn</code> phổ biến bị tô cam nhầm.</li>
         <li><strong>Cẩn thận khi bật <code>ss03</code>:</strong> Chữ viết liền sau dấu chấm như <code>đẹp.shop</code> cũng bị coi là tên miền.</li>
         <li><strong>Mặc định chỉ áp dụng cho URL có <code>http://</code> / <code>https://</code>:</strong> Muốn bắt tên miền đứng trơn thì bật thêm <code>ss03</code>.</li>

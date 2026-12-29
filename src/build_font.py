@@ -8,7 +8,8 @@ Uses pure GSUB + COLRv0/CPALv0 tables derived from Inter (SIL OFL 1.1) to:
   - Flag punycode IDN labels (xn--...)
   - Flag Cyrillic/Greek homographs (both mixed-script single-run and isolated confusable runs)
   - Flag accented Latin letters, IPA look-alikes and symbols inside a host (IDN labels typed as Unicode)
-  - Flag raw IPv4 hosts, incl. integer / hex / short forms (whitelisting 127.0.0.1), and insecure http:// schemes
+  - Flag percent-encoded host obfuscation (%2e/%2E label separators, %XX in hosts)
+  - Flag raw IPv4 (incl. integer / hex / short) and IPv6 ([...]) hosts (whitelisting 127.0.0.1 and [::1]), and insecure http:// schemes
   - Flag Vietnamese brand names and government words outside their official domains, bait words and link
     shorteners in amber (src/brands.json)
   - Provide badges in Vietnamese (ss02), a dark palette, and detection of domains without https:// (ss03)
@@ -351,9 +352,9 @@ def update_name_table(font: TTFont) -> None:
         0: "Copyright 2020 The Inter Project Authors (SIL OFL 1.1). Modified as PhishGuard Sans.",
         1: "PhishGuard Sans",
         2: "Regular",
-        3: "PhishGuard Sans v0.300",
+        3: "PhishGuard Sans v0.400",
         4: "PhishGuard Sans Regular",
-        5: "Version 0.300",
+        5: "Version 0.400",
         6: "PhishGuardSans-Regular",
         10: (
             "Anti-phishing OpenType font using pure GSUB + COLRv0/CPALv0 tables. "
@@ -526,6 +527,20 @@ def build_fea(ctx: dict) -> str:
     # Finalize userinfo
     cls("DANGER_FROM_UINFO", ctx["danger_from_uinfo"])
 
+    # %2e / %2E percent-encoded dot classes
+    cls("PDOT_FROM_AUTH", ctx["pdot_from_auth"])
+    cls("PDOT_AUTH", ctx["pdot_auth"])
+    cls("PDOT_ROOT", ctx["pdot_root"])
+    cls("PDOT_DANGER_DST", ctx["pdot_danger_dst"])
+    cls("HEX_SR", ctx["hex_sr"])
+
+    # IPv6 classes
+    cls("IPV6_BODY_SRC", ctx["ipv6_body_src"])
+    cls("IPV6_BODY", ctx["ipv6_body"])
+    cls("IPV6_ALL", ctx["ipv6_all"])
+    cls("IPV6_ROOT_DST", ctx["ipv6_root_dst"])
+    cls("IPV6_DANGER_DST", ctx["ipv6_danger_dst"])
+
     # Scheme helper classes
     cls("SCHEME_OK_SRC", ctx["scheme_ok_src"])
     cls("SCHEME_OK_DST", ctx["scheme_ok_dst"])
@@ -542,6 +557,22 @@ def build_fea(ctx: dict) -> str:
     add("lookup lk_h_to_proto_http {")
     add("    sub @SCHEME_HTTP_SRC by @SCHEME_HTTP_DST;")
     add("} lk_h_to_proto_http;")
+    add("")
+    add("lookup lk_h_to_http_end {")
+    add(f"    sub {g['/']} by {g['/']}.http_end;")
+    add("} lk_h_to_http_end;")
+    add("")
+    add("lookup lk_h_to_pdot_auth {")
+    add("    sub @PDOT_FROM_AUTH by @PDOT_AUTH;")
+    add("} lk_h_to_pdot_auth;")
+    add("")
+    add("lookup lk_h_to_pct_start {")
+    add(f"    sub [{g['%']}.sub {g['%']}.root] by {g['%']}.pct_start;")
+    add("} lk_h_to_pct_start;")
+    add("")
+    add("lookup lk_h_v6_to_root {")
+    add("    sub @IPV6_ALL by @IPV6_ROOT_DST;")
+    add("} lk_h_v6_to_root;")
     add("")
     add("lookup lk_h_auth_to_tld {")
     add("    sub @HOST_AND_DOT_AUTH by @HOST_AND_DOT_TLD;")
@@ -585,15 +616,15 @@ def build_fea(ctx: dict) -> str:
         f"[{p} {P}]' lookup lk_h_to_proto_http "
         f"{col}' lookup lk_h_to_proto_http "
         f"{sl}' lookup lk_h_to_proto_http "
-        f"{sl}' lookup lk_h_to_proto_http;"
+        f"{sl}' lookup lk_h_to_http_end;"
     )
     add("} lk_scheme;")
     add("")
 
     # 2. Mark authority (host + optional userinfo + optional :port)
     add("lookup lk_mark_auth useExtension {")
-    add(f"    sub [{sl}.proto_ok {sl}.proto_http @AUTH_ALL @UX_ALL] @MARK_SRC' by @MARK_DST;")
-    add(f"    sub [{sl}.proto_ok {sl}.proto_http @AUTH_ALL @UX_ALL] @UX_SRC' by @UX_ALL;")
+    add(f"    sub [{sl}.proto_ok {sl}.http_end @AUTH_ALL @UX_ALL] @MARK_SRC' by @MARK_DST;")
+    add(f"    sub [{sl}.proto_ok {sl}.http_end @AUTH_ALL @UX_ALL] @UX_SRC' by @UX_ALL;")
     add("} lk_mark_auth;")
     add("")
 
@@ -608,6 +639,32 @@ def build_fea(ctx: dict) -> str:
     add("    rsub @AUTH_ALL' @UINFO_ALL by @UINFO_FROM_AUTH;")
     add("    rsub @UX_ALL' @UINFO_ALL by @UINFO_FROM_UX;")
     add("} lk_uinfo_back;")
+    add("")
+
+    # 3a. Detect bracketed IPv6 literal hosts ([2001:db8::1], [::1]) before lk_ux_revert strips [ and ]
+    bl, br = g["["], g["]"]
+    pct, d2, e_lo, e_hi = g["%"], g["2"], g["e"], g["E"]
+    add("lookup lk_ipv6_open useExtension {")
+    add(f"    sub [{sl}.proto_ok {sl}.http_end {at_uinfo}] {bl}.ux' by {bl}.v6;")
+    add("} lk_ipv6_open;")
+    add("")
+    add("lookup lk_ipv6_body useExtension {")
+    add(f"    sub [{bl}.v6 @IPV6_BODY] @IPV6_BODY_SRC' by @IPV6_BODY;")
+    add(f"    sub @IPV6_BODY {br}.ux' by {br}.v6;")
+    add("} lk_ipv6_body;")
+    add("")
+    add("lookup lk_ipv6_unclosed_fwd useExtension {")
+    add(f"    ignore sub [{bl}.v6 @IPV6_BODY]' [@IPV6_BODY {br}.v6];")
+    add(f"    sub [{bl}.v6 @IPV6_BODY]' by [{bl}.ux @IPV6_BODY_SRC];")
+    add("} lk_ipv6_unclosed_fwd;")
+    add("")
+    add("lookup lk_ipv6_invalid_tail useExtension {")
+    add(f"    rsub {br}.v6' @HOST_AND_DOT_AUTH by {br}.ux;")
+    add("} lk_ipv6_invalid_tail;")
+    add("")
+    add("lookup lk_ipv6_revert_bwd useExtension {")
+    add(f"    rsub [{bl}.v6 @IPV6_BODY]' [{bl}.ux @IPV6_BODY_SRC {br}.ux] by [{bl}.ux @IPV6_BODY_SRC];")
+    add("} lk_ipv6_revert_bwd;")
     add("")
 
     # 3b. No "@" follows. Punctuation with more host text behind it belongs to the host...
@@ -644,12 +701,29 @@ def build_fea(ctx: dict) -> str:
 
     # 5. Mark path / query / fragment
     add("lookup lk_mark_path_start useExtension {")
-    add("    sub [@AUTH_ALL @UINFO_ALL @PATH_ALL] @PATH_START_SRC' by @PATH_START_DST;")
+    add(f"    sub [@AUTH_ALL @UINFO_ALL @PATH_ALL {br}.v6] @PATH_START_SRC' by @PATH_START_DST;")
     add("} lk_mark_path_start;")
     add("")
     add("lookup lk_mark_path_fwd useExtension {")
     add("    sub @PATH_ALL @PATH_SRC' by @PATH_DST;")
     add("} lk_mark_path_fwd;")
+    add("")
+    # Finalize confirmed IPv6 literals (whitelist [::1], flag everything else as [IP])
+    add("lookup lk_ipv6_whitelist_localhost useExtension {")
+    add(
+        f"    sub {bl}.v6' lookup lk_h_v6_to_root "
+        f"{col}.v6' lookup lk_h_v6_to_root "
+        f"{col}.v6' lookup lk_h_v6_to_root "
+        f"{g['1']}.v6' lookup lk_h_v6_to_root "
+        f"{br}.v6' lookup lk_h_v6_to_root;"
+    )
+    add("} lk_ipv6_whitelist_localhost;")
+    add("")
+    add("lookup lk_ipv6_finalize {")
+    add(f"    sub {bl}.v6 by {bl}.v6_start;")
+    add(f"    sub @IPV6_BODY by @IPV6_DANGER_DST;")
+    add(f"    sub {br}.v6 by {br}.danger;")
+    add("} lk_ipv6_finalize;")
     add("")
 
     # 5a. Bare domains without a scheme (feature ss03): find a known ending, then walk back over the host
@@ -697,11 +771,21 @@ def build_fea(ctx: dict) -> str:
     add("} lk_trailing_dot_back;")
     add("")
 
+    # 5c. Treat percent-encoded dot (%2e / %2E) as a label separator & flag it
+    add("lookup lk_pct_dot_auth useExtension {")
+    add(
+        f"    sub {pct}.auth' lookup lk_h_to_pdot_auth "
+        f"{d2}.auth' lookup lk_h_to_pdot_auth "
+        f"[{e_lo}.auth {e_hi}.auth]' lookup lk_h_to_pdot_auth;"
+    )
+    add("} lk_pct_dot_auth;")
+    add("")
+
     # 6. Detect candidate IPv4 host (4 dot-separated digit octets)
     dot_auth = f"{g['.']}.auth"
     dot_ip1, dot_ip2, dot_ip3 = f"{g['.']}.ip1", f"{g['.']}.ip2", f"{g['.']}.ip3"
     add("lookup lk_ipv4_forward useExtension {")
-    add(f"    sub [{sl}.proto_ok {sl}.proto_http {at_uinfo} @DIGIT_IP1] @DIGIT_AUTH' by @DIGIT_IP1;")
+    add(f"    sub [{sl}.proto_ok {sl}.http_end {at_uinfo} @DIGIT_IP1] @DIGIT_AUTH' by @DIGIT_IP1;")
     add(f"    sub @DIGIT_IP1 {dot_auth}' by {dot_ip1};")
     add(f"    sub [{dot_ip1} @DIGIT_IP2] @DIGIT_AUTH' by @DIGIT_IP2;")
     add(f"    sub @DIGIT_IP2 {dot_auth}' by {dot_ip2};")
@@ -741,7 +825,7 @@ def build_fea(ctx: dict) -> str:
     add("} lk_ipv4_whitelist_localhost;")
     add("")
     add("lookup lk_ipv4_mark_start useExtension {")
-    add(f"    sub [{sl}.proto_ok {sl}.proto_http {at_uinfo}] @DIGIT_IP1' by @DIGIT_IP_START;")
+    add(f"    sub [{sl}.proto_ok {sl}.http_end {at_uinfo}] @DIGIT_IP1' by @DIGIT_IP_START;")
     add("} lk_ipv4_mark_start;")
     add("")
     add("lookup lk_ipv4_to_danger {")
@@ -750,7 +834,7 @@ def build_fea(ctx: dict) -> str:
     add("")
 
     # 7b. Browsers parse any host whose last label is a number as IPv4: 3107316997, 0xb9dc6504, 192.168
-    label_start = f"[{sl}.proto_ok {sl}.proto_http {at_uinfo} @DOT_AUTH]"
+    label_start = f"[{sl}.proto_ok {sl}.http_end {at_uinfo} @DOT_AUTH]"
     x, X = g["x"], g["X"]
     add("lookup lk_num_fwd useExtension {")
     add(f"    sub {label_start} @DIGIT_AUTH' by @DIGIT_NUM;")
@@ -772,13 +856,13 @@ def build_fea(ctx: dict) -> str:
     add("} lk_num_to_danger;")
     add("")
     add("lookup lk_num_mark_start useExtension {")
-    add(f"    sub [{sl}.proto_ok {sl}.proto_http {at_uinfo}] @DIGIT_DANGER' by @DIGIT_IP_START;")
+    add(f"    sub [{sl}.proto_ok {sl}.http_end {at_uinfo}] @DIGIT_DANGER' by @DIGIT_IP_START;")
     add("} lk_num_mark_start;")
     add("")
 
     # 8. Mark rightmost label as TLD
     add("lookup lk_mark_tld_end useExtension {")
-    add("    ignore sub @HOST_AUTH' @HOST_AND_DOT_AUTH;")
+    add("    ignore sub @HOST_AUTH' [@HOST_AND_DOT_AUTH @PDOT_AUTH];")
     add("    sub @HOST_AUTH' by @HOST_TLD_END;")
     add("} lk_mark_tld_end;")
     add("")
@@ -808,10 +892,19 @@ def build_fea(ctx: dict) -> str:
     # 10. Mark root domain label (eTLD+1) and dim remaining subdomains
     add("lookup lk_mark_root_dot useExtension {")
     add("    rsub @DOT_AUTH' @HOST_TLD_ALL by @DOT_ROOT;")
+    add(f"    rsub [{e_lo}.pdot_auth {e_hi}.pdot_auth]' @HOST_TLD_ALL by [{e_lo}.pdot_root {e_hi}.pdot_root];")
     add("} lk_mark_root_dot;")
     add("")
+    add("lookup lk_spread_pdot_root useExtension {")
+    add(
+        f"    rsub [{pct}.pdot_auth {d2}.pdot_auth]' "
+        f"[{d2}.pdot_root {e_lo}.pdot_root {e_hi}.pdot_root] "
+        f"by [{pct}.pdot_root {d2}.pdot_root];"
+    )
+    add("} lk_spread_pdot_root;")
+    add("")
     add("lookup lk_spread_root useExtension {")
-    add("    rsub @HOST_AUTH' [@DOT_ROOT @HOST_ROOT_FROM_AUTH] by @HOST_ROOT_FROM_AUTH;")
+    add(f"    rsub @HOST_AUTH' [@DOT_ROOT {pct}.pdot_root @HOST_ROOT_FROM_AUTH] by @HOST_ROOT_FROM_AUTH;")
     add("} lk_spread_root;")
     add("")
     add("lookup lk_tld_to_root {")
@@ -844,6 +937,20 @@ def build_fea(ctx: dict) -> str:
     add("lookup lk_punycode_fwd useExtension {")
     add(f"    sub [{x_lo}.puny_start {x_hi}.puny_start @HOST_DANGER] @HOST_SUB_OR_ROOT' by @HOST_DANGER_FROM_SR;")
     add("} lk_punycode_fwd;")
+    add("")
+    # Defined AFTER lk_punycode_fwd so LookupList indices execute after punycode propagation!
+    add("lookup lk_pdot_finalize {")
+    add("    sub @PDOT_ROOT by @PDOT_DANGER_DST;")
+    add("    sub @PDOT_AUTH by @PDOT_DANGER_DST;")
+    add("} lk_pdot_finalize;")
+    add("")
+    add("lookup lk_pct_hex_host useExtension {")
+    add(
+        f"    sub [{pct}.sub {pct}.root]' lookup lk_h_to_pct_start "
+        f"@HEX_SR' lookup lk_h_sr_to_danger "
+        f"@HEX_SR' lookup lk_h_sr_to_danger;"
+    )
+    add("} lk_pct_hex_host;")
     add("")
 
     # 12. Homograph mixed-script detection (single-run shapers: catches pаypal.com AND аррӏе.com)
@@ -997,6 +1104,11 @@ def build_fea(ctx: dict) -> str:
         "lk_mark_auth",
         "lk_uinfo_mark_at",
         "lk_uinfo_back",
+        "lk_ipv6_open",
+        "lk_ipv6_body",
+        "lk_ipv6_unclosed_fwd",
+        "lk_ipv6_invalid_tail",
+        "lk_ipv6_revert_bwd",
         "lk_punct_in_host",
         "lk_quote_in_host",
         "lk_ux_revert",
@@ -1005,8 +1117,11 @@ def build_fea(ctx: dict) -> str:
         "lk_strip_port_rest",
         "lk_mark_path_start",
         "lk_mark_path_fwd",
+        "lk_ipv6_whitelist_localhost",
+        "lk_ipv6_finalize",
         "lk_trailing_dot",
         "lk_trailing_dot_back",
+        "lk_pct_dot_auth",
         "lk_ipv4_forward",
         "lk_ipv4_incomplete_fwd",
         "lk_ipv4_revert_bwd",
@@ -1022,11 +1137,14 @@ def build_fea(ctx: dict) -> str:
         "lk_spread_tld",
         "lk_multipart_etld",
         "lk_mark_root_dot",
+        "lk_spread_pdot_root",
         "lk_spread_root",
         "lk_tld_to_root",
         "lk_sub_finalize",
         "lk_punycode_start",
         "lk_punycode_fwd",
+        "lk_pdot_finalize",
+        "lk_pct_hex_host",
         "lk_homo_mixed_fwd",
         "lk_homo_mixed_bwd",
         "lk_homo_mixed_finalize",
@@ -1059,20 +1177,19 @@ def build_fea(ctx: dict) -> str:
     add("")
 
     # Optional badges: ss01 (English) and ss02 (Vietnamese)
+    # Every trigger glyph is consumed to its final non-start glyph so enabling ss01 + ss02 never duplicates badges.
     for feature, texts in BADGES.items():
         def badge(kind: str, state: str) -> str:
             return " ".join(f"{g[c]}.{state}" for c in f"[{texts[kind]}]")
 
-        add(f"lookup lk_h_{feature}_http {{")
-        add(f"    sub {sl}.proto_http by {sl}.proto_http {badge('http', 'proto_http')};")
-        add(f"}} lk_h_{feature}_http;")
-        add("")
         add(f"feature {feature} {{")
-        add(f"    sub {g['@']}.danger by {g['@']}.danger {badge('spoof', 'danger')};")
+        add(f"    sub {g['@']}.uinfo_start by {g['@']}.danger {badge('spoof', 'danger')};")
+        add(f"    sub {g['%']}.pct_start by {badge('spoof', 'danger')} {g['%']}.danger;")
         for ch in "xX":
             add(f"    sub {g[ch]}.puny_start by {badge('idn', 'danger')} {g[ch]}.danger;")
         for ch in "0123456789":
             add(f"    sub {g[ch]}.ip_start by {badge('ip', 'danger')} {g[ch]}.danger;")
+        add(f"    sub {g['[']}.v6_start by {badge('ip', 'danger')} {g['[']}.danger;")
         for hg in ctx["nonlatin_base_list"]:
             add(f"    sub {hg}.homo_start by {badge('homo', 'danger')} {hg}.danger;")
         for ig in ctx["idn_base_list"]:
@@ -1082,10 +1199,7 @@ def build_fea(ctx: dict) -> str:
                 add(f"    sub {bg}.{kind}_start by {badge(kind, 'brand')} {bg}.brand;")
         for bg in ctx["ascii_bases"]:
             add(f"    sub {bg}.short_start by {badge('short', 'short')} {bg}.short;")
-        add(f"    lookup lk_{feature}_no_tls {{")
-        add(f"        ignore sub {sl}.proto_http' {sl}.proto_http;")
-        add(f"        sub {sl}.proto_http' lookup lk_h_{feature}_http;")
-        add(f"    }} lk_{feature}_no_tls;")
+        add(f"    sub {sl}.http_end by {sl}.proto_http {badge('http', 'proto_http')};")
         add(f"}} {feature};")
         add("")
     return "\n".join(lines)
@@ -1247,6 +1361,8 @@ def build_font() -> None:
     scheme_ok_dst = [make_variant(bg, "proto_ok", "reg", ink_idx=0) for bg in scheme_ok_src]
     scheme_http_src = dedup([gn[c] for c in proto_http_chars])
     scheme_http_dst = [make_variant(bg, "proto_http", "bold", ink_idx=6, bg_idx=7) for bg in scheme_http_src]
+    # Single-consume http:// end glyph & bold glyphs for [NO-TLS] / [KHÔNG BẢO MẬT] badge
+    make_variant(gn["/"], "http_end", "bold", ink_idx=6, bg_idx=7)
     for c in badge_chars["proto_http"]:
         make_variant(gn[c], "proto_http", "bold", ink_idx=6, bg_idx=7)
 
@@ -1282,9 +1398,26 @@ def build_font() -> None:
     for c in badge_chars["danger"]:
         make_variant(gn[c], "danger", "bold", ink_idx=4, bg_idx=5)
 
-    # Punycode start marker glyphs (x, X)
+    # Punycode start marker glyphs (x, X) & single-consume userinfo / %2e / IPv6 start glyphs
     make_variant(gn["x"], "puny_start", "bold", ink_idx=4, bg_idx=5)
     make_variant(gn["X"], "puny_start", "bold", ink_idx=4, bg_idx=5)
+    make_variant(gn["@"], "uinfo_start", "bold", ink_idx=4, bg_idx=5)
+    make_variant(gn["%"], "pct_start", "bold", ink_idx=4, bg_idx=5)
+
+    # %2e / %2E percent-encoded dot state glyphs
+    pdot_bases = [gn["%"], gn["2"], gn["e"], gn["E"]]
+    for bg in pdot_bases:
+        make_variant(bg, "pdot_auth", "reg")
+        make_variant(bg, "pdot_root", "reg")
+
+    # IPv6 literal state glyphs ([...], whitelisting [::1])
+    v6_body_bases = dedup(digits_gns + [gn[c] for c in "abcdefABCDEF:."])
+    v6_all_bases = dedup([gn["["]] + v6_body_bases + [gn["]"]])
+    for bg in v6_all_bases:
+        make_variant(bg, "v6", "reg")
+        make_variant(bg, "root", "bold", ink_idx=2, bg_idx=3)
+        make_variant(bg, "danger", "bold", ink_idx=4, bg_idx=5)
+    make_variant(gn["["], "v6_start", "bold", ink_idx=4, bg_idx=5)
 
     # IPv4 state glyphs
     for bg in digits_gns:
@@ -1544,8 +1677,18 @@ def build_font() -> None:
         "nonlatin_base_list": nonlatin_host_gns,
         "nonlatin_danger": nonlatin_danger,
         "nonlatin_homo_start": nonlatin_homo_start,
+        "pdot_from_auth": [f"{bg}.auth" for bg in pdot_bases],
+        "pdot_auth": [f"{bg}.pdot_auth" for bg in pdot_bases],
+        "pdot_root": [f"{bg}.pdot_root" for bg in pdot_bases],
+        "pdot_danger_dst": [f"{gn['%']}.pct_start"] + [f"{bg}.danger" for bg in pdot_bases[1:]],
+        "hex_sr": [f"{bg}.{role}" for bg in hex_gns for role in ("sub", "root")],
+        "ipv6_body_src": [f"{bg}.auth" for bg in v6_body_bases],
+        "ipv6_body": [f"{bg}.v6" for bg in v6_body_bases],
+        "ipv6_all": [f"{bg}.v6" for bg in v6_all_bases],
+        "ipv6_root_dst": [f"{bg}.root" for bg in v6_all_bases],
+        "ipv6_danger_dst": [f"{bg}.danger" for bg in v6_body_bases],
         "nonlatin_danger_all": dedup(nonlatin_danger + nonlatin_homo_start),
-        "danger_from_uinfo": danger_from_uinfo,
+        "danger_from_uinfo": [f"{gn['@']}.uinfo_start" if bg == gn["@"] else f"{bg}.danger" for bg in uinfo_gns],
         "scheme_ok_src": scheme_ok_src,
         "scheme_ok_dst": scheme_ok_dst,
         "scheme_http_src": scheme_http_src,
