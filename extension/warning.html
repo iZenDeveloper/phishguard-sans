@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Trang này đã bị báo cáo lừa đảo</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 620px; margin: 0 auto; padding: 12vh 20px 40px; display: grid; gap: 18px; }
+  h1 { font-size: 28px; line-height: 1.25; color: light-dark(#b91c1c, #fca5a5); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #go { border: 0; background: none; color: var(--soft); text-decoration: underline; }
+</style>
+<main>
+  <h1>Trang này đã bị báo cáo lừa đảo</h1>
+  <p class="link" id="link"></p>
+  <p>Đừng nhập mật khẩu, mã OTP hay số thẻ. Nếu bạn vừa nhập rồi, hãy gọi ngay cho ngân hàng theo số in trên thẻ.</p>
+  <p class="soft">Nguồn: danh sách của dự án Chống Lừa Đảo. Danh sách này do cộng đồng báo cáo nên có thể có nhầm lẫn.</p>
+  <div class="row">
+    <button class="main" id="back">Rời khỏi trang này</button>
+    <button id="go">Tôi hiểu rủi ro, vẫn mở</button>
+  </div>
+</main>
+<script type="module" src="warning.js"></script>
+</html>

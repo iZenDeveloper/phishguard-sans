@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "PhishGuard (bản thử)",
+  "version": "0.1.0",
+  "description": "Cảnh báo trang đã bị báo cáo lừa đảo và cho thấy tên miền thật của đường link.",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "alarms", "storage", "webNavigation"],
+  "host_permissions": ["https://raw.githubusercontent.com/*", "https://data.iana.org/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Kiểm tra link" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

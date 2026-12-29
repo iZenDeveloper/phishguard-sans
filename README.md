@@ -110,6 +110,10 @@ python3 -m http.server 8765
 # Then visit http://localhost:8765/demo/
 ```
 
+## Browser extension (prototype)
+
+`extension/` looks up reported sites and domain age, which a font cannot do. See `extension/README.md`.
+
 ## Known limitations
 
 - **Visual aid only:** Anyone can disable `calt`, swap fonts, or break a shaping run with a style change. Do not treat font-level rendering as a hard security boundary.

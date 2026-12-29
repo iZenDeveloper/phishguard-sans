@@ -1,0 +1,18 @@
+@font-face { font-family: "PhishGuard Sans"; src: url("PhishGuardSans.woff2") format("woff2"); }
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#0f172a, #e2e8f0); --soft: light-dark(#475569, #a3b1c4);
+  --page: light-dark(#ffffff, #0f172a); --box: light-dark(#f8fafc, #1e293b); --line: light-dark(#cbd5e1, #475569);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 "PhishGuard Sans", system-ui, sans-serif; font-feature-settings: "calt" 0; }
+h1, p { margin: 0; }
+.link {
+  font-size: 16px; font-feature-settings: "calt" 1, "ss02" 1; white-space: nowrap; overflow-x: auto;
+  background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+}
+@media (prefers-color-scheme: dark) { .link { font-palette: dark; } }
+button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--box); color: var(--ink); padding: 8px 14px; cursor: pointer; }
+button.main { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.soft { color: var(--soft); }

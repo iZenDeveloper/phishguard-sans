@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>PhishGuard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .link { font-size: 15px; font-feature-settings: "calt" 1; } /* no badges: the real domain must stay in view */
+  #root { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  body { width: 380px; padding: 14px; display: grid; gap: 12px; }
+  textarea { width: 100%; font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; resize: vertical; }
+  #title { font-size: 17px; }
+  #result { display: grid; gap: 8px; }
+  #result[data-verdict="reported"] #title { color: light-dark(#b91c1c, #fca5a5); }
+  #result[data-verdict="suspicious"] #title { color: light-dark(#92400e, #fde68a); }
+  #result:not([data-verdict]) p { display: none; }
+  ul { margin: 0; padding-left: 18px; }
+  footer { font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  footer button { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+</style>
+<section id="result" aria-live="polite">
+  <p class="link" id="link"></p>
+  <p>Tên miền thật: <span id="root"></span></p>
+  <h1 id="title"></h1>
+  <ul id="reasons"></ul>
+</section>
+<form id="form">
+  <label for="text">Dán link hoặc cả tin nhắn để kiểm tra</label>
+  <textarea id="text" rows="2" spellcheck="false"></textarea>
+  <button class="main" type="submit">Kiểm tra</button>
+</form>
+<footer class="soft"><span id="status"></span><button id="update">Cập nhật</button></footer>
+<script type="module" src="popup.js"></script>
+</html>
