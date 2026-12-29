@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PhishGuard Sans v0.4 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
+<title>PhishGuard Sans v0.5 · Font chống phishing chạy thuần OpenType (0 KB JS)</title>
 <style>
 @font-face {
   font-family: "PhishGuard Sans";
@@ -308,6 +308,7 @@ h2 {
 .tag.danger { background: var(--red-bg); color: var(--red); }
 .tag.warn { background: var(--amber-bg); color: var(--amber); }
 .tag.ok { background: var(--blue-bg); color: var(--blue); }
+.tag.care { background: #fef08a; color: #1e3a8a; }
 .card p {
   margin: 0 0 10px;
   font-size: 13px;
@@ -387,17 +388,17 @@ footer {
     </div>
     <nav class="downloads" aria-label="Download fonts">
       <a class="btn primary" href="../dist/PhishGuardSans.woff2" download="PhishGuardSans.woff2">
-        Tải WOFF2 <small>157 KB</small>
+        Tải WOFF2 <small>170 KB</small>
       </a>
       <a class="btn" href="../dist/PhishGuardSans.ttf" download="PhishGuardSans.ttf">
-        Tải TTF <small>942 KB</small>
+        Tải TTF <small>967 KB</small>
       </a>
       <a class="btn" href="../dist/OFL.txt" download="OFL.txt">OFL 1.1</a>
     </nav>
   </header>
 
   <div class="hero">
-    <h1>PhishGuard Sans<small>v0.4</small></h1>
+    <h1>PhishGuard Sans<small>v0.5</small></h1>
     <p class="lead">
       Trang này <strong>không có bất kỳ thẻ <code>&lt;script&gt;</code> nào</strong>.
       Mọi hiệu ứng làm nổi bật tên miền gốc (<code>eTLD+1</code>), làm mờ subdomain đánh lừa
@@ -438,22 +439,25 @@ https://vietcombạnk.com/login
 https://dichvucong.dulieuquocgia.com
 https://dichvucong.gov.vn
 https://bit.ly/3xYz
+https://th6298.com/dang-ky
+https://hoan-tien.pages.dev
 http://185.220.101.4/admin
 http://[2001:db8::1]/admin
 https://vietcombank.com.vn%2eevil.xyz/x
 Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textarea>
-      <p class="blue-note"><strong>Màu xanh không có nghĩa là an toàn.</strong> Nó chỉ cho biết đâu là tên miền thật của đường link. Nhiều trang lừa đảo có tên lạ và không bị tô cam hay đỏ.</p>
+      <p class="blue-note"><strong>Màu xanh không có nghĩa là an toàn.</strong> Nó chỉ cho biết đâu là tên miền thật của đường link. Nhiều trang lừa đảo có tên lạ và không bị tô màu cảnh báo.</p>
       <div class="legend">
         <span><i class="sw" style="background:var(--blue-bg);border:1px solid var(--blue)"></i> Tên miền gốc (chưa chắc an toàn)</span>
         <span><i class="sw" style="background:#cbd5e1"></i> Subdomain / path làm mờ</span>
         <span><i class="sw" style="background:var(--red-bg);border:1px solid var(--red)"></i> Userinfo @ / Punycode / Homograph / IP thô</span>
         <span><i class="sw" style="background:var(--amber-bg);border:1px solid var(--amber)"></i> <code>http://</code> không mã hóa / nhái thương hiệu / giả cơ quan nhà nước / từ mồi / link rút gọn</span>
+        <span><i class="sw" style="background:#fef08a;border:1px solid #a16207"></i> Cẩn thận: đuôi rẻ, dãy số, hosting miễn phí</span>
         <span><i class="sw" style="background:#dc2626"></i> Ký tự ẩn / Trojan Source (tùy engine)</span>
       </div>
     </div>
 
     <section>
-      <h2>9 kịch bản tấn công được xử lý ngay trong font</h2>
+      <h2>10 kịch bản tấn công được xử lý ngay trong font</h2>
       <div class="grid">
         <div class="card">
           <h3><span>Subdomain &amp; .com.vn spoofing</span> <span class="tag ok">eTLD+1</span></h3>
@@ -478,6 +482,15 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
           <div class="sample-box pg-sample">https://vaytiennhanh24h.top</div>
           <div class="sample-box pg-sample">https://nhanqua-garena.vip</div>
           <div class="sample-box pg-sample">https://chanle-momo.club</div>
+        </div>
+
+        <div class="card">
+          <h3><span>Dấu hiệu đáng ngờ</span> <span class="tag care">CẨN THẬN</span></h3>
+          <p>Màu vàng nhẹ hơn màu cam: đuôi hay bị lạm dụng như <code>.xyz</code>, <code>.vip</code>, dãy từ 3 chữ số, hoặc chữ <code>vn</code> ghép lạ. Tên miền <code>.vn</code> được miễn.</p>
+          <div class="sample-box pg-sample">https://www.cat88.vip</div>
+          <div class="sample-box pg-sample">https://th6298.com/dang-ky</div>
+          <div class="sample-box pg-sample">https://dichvucong.gov.vn.com</div>
+          <div class="sample-box pg-sample">https://thethao247.vn</div>
         </div>
 
         <div class="card">
@@ -571,8 +584,8 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
         <li><strong>Ký tự nằm ngoài font:</strong> Chữ Hán, emoji hay khoảng trắng trong URL làm đứt run, phần đứng trước có thể bị tô xanh sai. Với <code>google.com。evil.xyz</code>, Chromium cũng cắt run nên chỉ dấu <code>。</code> được tô đỏ. Dấu nháy hoặc ngoặc đứng trước dấu chấm (<code>google.com').evil.xyz</code>) cũng vậy, vì trông giống hệt code <code>fetch('…').then()</code>.</li>
         <li><strong>Tách script run của trình duyệt:</strong> Chromium/Safari tách văn bản Latin và Cyrillic/Greek thành các run khác nhau khi shaping. PhishGuard xử lý điều này bằng pass phát hiện chuỗi ký tự Cyrillic/Greek thuần giả dạng Latin (<em>isolated confusable</em>), nhưng trade-off là các từ 1 chữ Nga như <code>а</code>/<code>с</code>/<code>о</code> đứng độc lập cũng có thể bị tô đỏ.</li>
         <li><strong>Ký tự default-ignorable:</strong> Đã ánh xạ đúng trong <code>cmap</code> và pass test HarfBuzz khi bật <code>PRESERVE_DEFAULT_IGNORABLES</code>, nhưng ở chế độ mặc định trình duyệt có thể tự thay bằng khoảng trắng rộng 0px.</li>
-        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List, 29 đuôi quốc tế phổ biến và 50 đuôi hosting miễn phí, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
-        <li><strong>Chỉ bắt được khoảng 1/5:</strong> Thử trên 17.000 trang lừa đảo do Chống Lừa Đảo thu thập, font đánh dấu 20%. Phần còn lại có tên vô nghĩa hoặc tên lạ, nhìn địa chỉ không thể biết. Ngược lại, khoảng 1% trang <code>.vn</code> phổ biến bị tô cam nhầm.</li>
+        <li><strong>Danh sách eTLD rút gọn:</strong> Bao gồm 82 đuôi <code>.vn</code> trong Public Suffix List, 29 đuôi quốc tế phổ biến và 67 đuôi hosting miễn phí, không nhúng toàn bộ danh sách để giữ file nhẹ.</li>
+        <li><strong>Bắt được khoảng 6/10:</strong> Thử trên 17.000 trang lừa đảo do Chống Lừa Đảo thu thập, font đánh dấu 61%: 20% tô cam hoặc đỏ, phần còn lại chỉ là màu vàng “cẩn thận”. Ngược lại, khoảng 1% trang <code>.vn</code> và 8% trang quốc tế phổ biến cũng bị đánh dấu.</li>
         <li><strong>Cẩn thận khi bật <code>ss03</code>:</strong> Chữ viết liền sau dấu chấm như <code>đẹp.shop</code> cũng bị coi là tên miền.</li>
         <li><strong>Mặc định chỉ áp dụng cho URL có <code>http://</code> / <code>https://</code>:</strong> Muốn bắt tên miền đứng trơn thì bật thêm <code>ss03</code>.</li>
       </ul>
@@ -580,7 +593,7 @@ Xin chào user@gmail.com, giá 1.500.000đ, bản v1.2.3 và report.pdf.</textar
   </section>
 
   <footer>
-    <span>PhishGuard Sans v0.3 · 163 KB WOFF2 · 211 KB GSUB · 0 JS</span>
+    <span>PhishGuard Sans v0.5 · 170 KB WOFF2 · 233 KB GSUB · 0 JS</span>
     <span>Derived from Inter (SIL OFL 1.1)</span>
   </footer>
 </main>
