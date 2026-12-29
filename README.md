@@ -1,17 +1,21 @@
 # PhishGuard Sans
 
+> **Blue does not mean safe.** The font shows which domain a link really belongs to and points out known tricks. Most scam sites have names that give nothing away: on 17,000 of them the font marks about 1 in 5.
+
 An offline, zero-JavaScript anti-phishing OpenType font (`TTF` + `WOFF2`) derived from **Inter** (SIL OFL 1.1). All detection and highlighting runs inside standard OpenType `GSUB` + `COLRv0/CPALv0` tables—no scripts, no browser extensions, no network calls, and copy-paste preserves the exact original text.
 
 ## What it detects
 
-| Signal | Visual style (`calt=1`) | Optional badge (`ss01=1`) |
+| Signal | Visual style (`calt=1`) | Optional badge (`ss01=1`, Vietnamese with `ss02=1`) |
 |---|---|---|
 | Registrable root domain (`eTLD+1`, incl. all 82 `.vn` suffixes from the Public Suffix List, such as `.com.vn`, `.id.vn`, `.hanoi.vn`,, 29 common global ones like `.co.uk`, and 50 free-hosting suffixes like `.vercel.app` or `.github.io`) | Bold navy `#1e3a8a` on `#dbeafe` pill | — |
 | Deceptive subdomains & URL `:port/path?query` | Muted slate (`#94a3b8` / `#64748b`) | — |
 | Userinfo spoofing (`https://google.com@evil.xyz`, `https://google.com%2Flogin!@evil.xyz`) | Bold crimson `#b91c1c` on `#fee2e2` pill | `[SPOOF]` |
 | Punycode IDN labels (`xn--...`) | Bold crimson on `#fee2e2` pill | `[IDN]` |
 | Cyrillic / Greek homographs (`pаypal.com`, `аррӏе.com`) | Bold crimson on `#fee2e2` pill | `[HOMO]` |
-| Names of 54 Vietnamese banks, wallets, shops, carriers and public services outside their official domains (`bcavneid.com`, `vietcombank.vercel.app`, `vietcornbank.com`, `vietc0mbank.com`) | Bold amber on `#fef3c7` pill | `[BRAND?]` |
+| Names of Vietnamese banks, wallets, shops, games, carriers and airlines outside their official domains, incl. look-alike letters (`vietc0mbank.com`, `vietcornbank.com`) and, for names of 10+ letters, one letter added, dropped or replaced (`vietcombaink.com`) | Bold amber on `#fef3c7` pill | `[BRAND?]` |
+| Government words outside `.gov.vn` (`bcavneid.com`, `dichvucong.dulieuquocgia.com`) | Bold amber on `#fef3c7` pill | `[GOV?]` |
+| Bait words: loans, card cash-out, prizes, game top-ups, betting on MoMo digits (`vaytiennhanh24h.top`) | Bold amber on `#fef3c7` pill | `[LURE?]` |
 | Link shorteners (`bit.ly`, `bom.so`, `by.com.vn`, ...) | Bold amber on `#fef3c7` pill | `[SHORT]` |
 | Capital `I`, small `l` and `0` in a host (`paypaI.com`) | Drawn as serifed `I`, tailed `l`, slashed `0` | — |
 | Accented Latin, IPA look-alikes and symbols in the host (`vietcombạnk.com`, `google.com⁄login.evil.xyz`, `google.com。evil.xyz`) | Only the odd character in bold crimson on `#fee2e2` pill | `[IDN]` |
@@ -33,15 +37,37 @@ Outputs in `dist/`:
 - `dist/PhishGuardSans.woff2`
 - `dist/OFL.txt`
 
-## Brand list
+## OpenType features
 
-`src/brands.json` holds the brand names, their official domains and the source for each domain. Rebuild the font after editing it.
+| Feature | Effect |
+|---|---|
+| `calt` | Colors (on by default) |
+| `ss01` | Short English badges: `[SPOOF]`, `[BRAND?]`, `[GOV?]`, `[LURE?]`, `[SHORT]`, `[IDN]`, `[HOMO]`, `[IP]`, `[NO-TLS]` |
+| `ss02` | The same badges in Vietnamese: `[GIẢ MẠO]`, `[NHÁI?]`, `[GIẢ CƠ QUAN?]`, `[MỒI NHỬ?]`, `[LINK RÚT GỌN]`, `[CHỮ LẠ]`, `[SỐ IP]`, `[KHÔNG BẢO MẬT]` |
+| `ss03` | Also treats `name.tld` without `https://` as a link, for text messages |
 
-- `match` decides how loosely a name matches: `any` (anywhere in a label), `edge` (start or end of a word), `word` (whole word only, for short names such as `acb`).
+The font has a light and a dark color palette (`font-palette: dark`).
+
+## Word lists
+
+`src/brands.json` holds brands with their official domains and a source for each domain, government words, and bait words. Rebuild the font after editing it.
+
 - Hosts under a listed domain, and every `.gov.vn` host, are never marked. A wrong entry silences the warning for that site, so add a domain only with a source.
-- `needs_review` lists names left out because no source confirmed them.
+- `needs_review` lists genuine-looking domains that no source confirmed. They are marked amber for now.
 
-Amber means "check this", not "this is phishing": partners may legitimately use a brand name in their address.
+Amber means "check this", not "this is a scam".
+
+## How well it works
+
+Measured with `tests/evaluate.py` on the [Chống Lừa Đảo blocklist](https://github.com/elliotwutingfeng/ChongLuaDao-Phishing-Blocklist) and the [CrUX list](https://github.com/zakird/crux-top-lists) of popular sites (December 2026). Words were chosen on one half of the domains and scored on the other half.
+
+| Held-out half | v0.2 | v0.3 |
+|---|---|---|
+| Scam domains marked (17,204) | 5.4% | 19.8% |
+| Popular `.vn` domains marked by mistake (2,411) | 0.7% | 0.8% |
+| Other popular domains marked by mistake (19,882) | 0.2% | 0.2% |
+
+The first v0.3 run on this half marked 1.2% of the `.vn` domains. Three of those were confirmed as official and added to the list, and four rules were narrowed, so treat 0.8% as slightly optimistic. The names left unmarked are mostly random strings, betting sites and crypto sites.
 
 ## Usage (CSS)
 
@@ -53,12 +79,15 @@ Amber means "check this", not "this is phishing": partners may legitimately use 
 
 .url-guard {
   font-family: "PhishGuard Sans", sans-serif;
-  font-feature-settings: "calt" 1;
+  /* Colors and Vietnamese badges; add "ss03" 1 for text messages */
+  font-feature-settings: "calt" 1, "ss02" 1;
   /* Required: a URL that wraps is shaped line by line, and the wrong domain lights up */
   white-space: nowrap;
   overflow-x: auto;
-  /* Enable diagnostic badges: */
-  /* font-feature-settings: "calt" 1, "ss01" 1; */
+}
+
+@media (prefers-color-scheme: dark) {
+  .url-guard { font-palette: dark; }
 }
 ```
 
@@ -74,16 +103,17 @@ python3 -m http.server 8765
 ## Known limitations
 
 - **Visual aid only:** Anyone can disable `calt`, swap fonts, or break a shaping run with a style change. Do not treat font-level rendering as a hard security boundary.
-- **URLs must not wrap:** Browsers shape each line on its own. If `https://vcb.com.vn.secure-login.phish.top` wraps after `secure-`, the first line highlights `vn.secure-` as the root domain. Always set `white-space: nowrap` on the element that holds the URL.
+- **URLs must not wrap:** Browsers shape each line on its own. If `https://google.com.vn.secure-login.phish.top` wraps after `secure-`, the first line highlights `vn.secure-` as the root domain. Always set `white-space: nowrap` on the element that holds the URL.
 - **Characters outside the font:** Spaces, CJK letters and emoji end the shaping run, so `https://google.com漢.evil.xyz` still highlights `google.com`.
 - **Ideographic dots in Chromium:** `https://google.com。evil.xyz` is one run in HarfBuzz, but Chromium splits it at `。`. There `google.com` stays blue and only the `。` turns red.
 - **Quotes and brackets before a dot:** `https://google.com').evil.xyz` still highlights `google.com`. Browsers accept that host, but it is indistinguishable from code such as `fetch('https://google.com').then()`.
 - **Vietnamese IDNs are flagged too:** `https://tiếngviệt.vn` can be a legitimate domain. Its accented letters turn red, just like its `xn--` form.
 - **Browser script-run splitting:** Chromium/Blink and Safari split Latin and Cyrillic/Greek into separate shaping runs. To still catch `pаypal.com` and `аррӏе.com` in split runs, PhishGuard flags runs composed 100% of Latin-confusable Cyrillic/Greek letters with no adjacent non-confusable letter. Trade-off: standalone 1-letter Russian words like `а`/`с`/`о` can be flagged.
 - **Default-ignorable controls:** All 13 invisible/Trojan Source codepoints map to `invis_alert` in `cmap` and pass HarfBuzz tests with `HB_BUFFER_FLAG_PRESERVE_DEFAULT_IGNORABLES`, but default browser/HarfBuzz shaping hides default-ignorable codepoints unless the host disables hiding.
-- **Curated eTLD list:** Includes 82 `.vn` suffixes 29 common global ones and 50 free-hosting suffixes rather than the full Public Suffix List, keeping the WOFF2 file around 144 KB.
-- **Brand list is static:** No amber does not mean safe. Added, dropped or swapped letters (`vietnamairslines.com`) are not caught, and neither are brands outside the list.
-- **Scheme-anchored:** Only triggers on `http://` and `https://` URLs so normal prose (`report.pdf`, `v1.2.3`, `user@gmail.com`, `1.500.000đ`) is left untouched.
+- **Curated eTLD list:** Includes 82 `.vn` suffixes 29 common global ones and 50 free-hosting suffixes rather than the full Public Suffix List, keeping the WOFF2 file around 163 KB.
+- **Word lists are static:** No amber does not mean safe. See the numbers above.
+- **Bare domains are opt-in:** By default only `http://` and `https://` URLs are styled. With `ss03`, a word typed right after a full stop (`đẹp.shop`) also counts as a domain. File names, versions, prices and email addresses stay plain.
+- **Tested in Chromium only:** Safari and Firefox have not been checked yet.
 
 ## License
 

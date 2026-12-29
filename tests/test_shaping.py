@@ -36,7 +36,7 @@ def classify_glyph(gname: str) -> str:
         return "root"
     if gname.endswith((".danger", ".puny_start", ".ip_start", ".homo_start", ".idn_start")):
         return "danger"
-    if gname.endswith((".brand", ".brand_start")):
+    if gname.endswith((".brand", ".brand_start", ".gov_start", ".lure_start")):
         return "brand"
     if gname.endswith((".short", ".short_start")):
         return "short"
@@ -116,15 +116,15 @@ def main() -> None:
 
     # 2. Legitimate multi-part .com.vn
     assert_segments(
-        font, order, "https://ebank.portal.vcb.com.vn/login",
-        [("https://", "proto_ok"), ("ebank.portal.", "sub"), ("vcb.com.vn", "root"), ("/login", "path")],
+        font, order, "https://ebank.portal.vietcombank.com.vn/login",
+        [("https://", "proto_ok"), ("ebank.portal.", "sub"), ("vietcombank.com.vn", "root"), ("/login", "path")],
         "02 legitimate .com.vn",
     )
 
     # 3. Subdomain spoofing with .com.vn decoy
     assert_segments(
         font, order, "https://vcb.com.vn.secure-login.phish.top/otp",
-        [("https://", "proto_ok"), ("vcb.com.vn.secure-login.", "sub"), ("phish.top", "root"), ("/otp", "path")],
+        [("https://", "proto_ok"), ("vcb", "brand"), (".com.vn.secure-login.", "sub"), ("phish.top", "root"), ("/otp", "path")],
         "03 subdomain spoof .com.vn decoy",
     )
 
@@ -301,7 +301,7 @@ def main() -> None:
         ("23e lone U+3002 (Chromium splits the run here)", [("\u3002", bad)]),
         # 24. .vn suffixes from the Public Suffix List
         ("24a .id.vn", [https, ("login.", sub), ("cuahang.id.vn", root), ("/", path)]),
-        ("24b .io.vn", [https, ("vcb.io.vn", root)]),
+        ("24b .io.vn", [https, ("abc.io.vn", root)]),
         ("24c province", [https, ("www.", sub), ("abc.hanoi.vn", root)]),
         ("24d province with hyphen", [https, ("www.", sub), ("abc.baria-vungtau.vn", root)]),
         ("24e label that only ends like a suffix", [https, ("a.", sub), ("myid.vn", root)]),
@@ -310,7 +310,7 @@ def main() -> None:
         ("25b accent in subdomain", [https, ("vietcomb", brand), ("ạ", bad), ("nk", brand), (".com.vn.", sub), ("evil.top", root)]),
         ("25c IPA g", [https, ("\u0261", bad), ("oogle.com", root), ("/", path)]),
         ("25d dotless i", [https, ("paypa", root), ("\u0131", bad), (".com", root)]),
-        ("25e Vietnamese prose around a URL", [("Đăng nhập ", text), https, ("vcb.com.vn", root), (" nhé", text)]),
+        ("25e Vietnamese prose around a URL", [("Đăng nhập ", text), https, ("vietcombank.com.vn", root), (" nhé", text)]),
         # 26. Hosts that browsers parse as IPv4
         ("26a integer", [https, ("3107316997", bad), ("/admin", path)]),
         ("26b hex", [https, ("0xb9dc6504", bad), ("/admin", path)]),
@@ -323,7 +323,7 @@ def main() -> None:
         ("27a FQDN dot", [https, ("evil.xyz", root), ("./login", path)]),
         ("27b end of sentence", [("Xem ", text), https, ("evil.xyz", root), (".", path)]),
         ("27c ellipsis", [https, ("evil.xyz", root), ("...", path)]),
-        ("27d after multi-part suffix", [https, ("a.", sub), ("vcb.com.vn", root), (".:443/", path)]),
+        ("27d after multi-part suffix", [https, ("a.", sub), ("vietcombank.com.vn", root), (".:443/", path)]),
         # 28. Text that merely touches a URL stays clean
         ("28a comma", [https, ("evil.xyz", root), (", nhé", text)]),
         ("28b parentheses", [("(", text), https, ("evil.xyz", root), (").", text)]),
@@ -351,6 +351,16 @@ def main() -> None:
         ("29o short names need whole words", [https, ("momoshop.com.tw", root)]),
         ("29p brand in the path", [https, ("a.com", root), ("/vietcombank", path)]),
         ("29q brand in prose", [("vietcombank.top", text)]),
+        ("29r letter added", [https, ("www.", sub), ("vietcombaink", brand), (".com", root)]),
+        ("29s letter dropped", [https, ("homcredit", brand), (".vn", root)]),
+        ("29t letter replaced", [https, ("vietconbank", brand), (".com", root)]),
+        ("29u digits alone are not a name", [https, ("2410.com", root)]),
+        ("29v other companies: vcbs", [https, ("vcbs.com.vn", root)]),
+        ("29w fake Vietcombank from an SMS warning", [https, ("vietcombank", brand), (".", sub), ("vn-cbs.xyz", root)]),
+        # 29b. Government words and bait words
+        ("29x government word", [https, ("dichvucong", brand), (".", sub), ("dulieuquocgia.com", root)]),
+        ("29y government site outside .gov.vn", [https, ("xaydungchinhsach.", sub), ("chinhphu.vn", root)]),
+        ("29z bait word", [https, ("vaytien", brand), ("24h.top", root)]),
         # 30. Free hosting
         ("30a brand on free hosting", [https, ("vietcombank", brand), (".vercel.app", root)]),
         ("30b three-part suffix", [https, ("x.", sub), ("shop.up.railway.app", root)]),
@@ -366,6 +376,7 @@ def main() -> None:
     # 32. No official domain is ever marked
     brands = json.loads((ROOT / "src" / "brands.json").read_text(encoding="utf-8"))
     official = [d["domain"] for b in brands["brands"] for d in b["domains"]]
+    official += [d["domain"] for d in brands["authorities"]["domains"]]
     official += ["vneid.gov.vn", "dichvucong.gov.vn", "dichvucong.baohiemxahoi.gov.vn", "thuedientu.gdt.gov.vn"]
     for domain in official:
         for host in (domain, f"www.{domain}", f"a.b-1.{domain}", domain.upper()):
@@ -413,6 +424,55 @@ def main() -> None:
         if "[NO-TLS]" in badge:
             assert rendered.count("[NO-TLS]") == 1, f"FAIL [19 ss01 duplicate NO-TLS] got {rendered!r}"
         print(f"  PASS [19 ss01 {badge}] -> {rendered}")
+
+    # 34. Badges, English (ss01) and Vietnamese (ss02)
+    cmap = TTFont(str(FONT_PATH)).getBestCmap()
+    to_char = {}
+    for cp, gname in cmap.items():
+        to_char.setdefault(gname, chr(cp))
+
+    def rendered(text: str, *features: str) -> str:
+        shaped = shape_text(font, order, text, {"calt": True, **{x: True for x in features}})
+        return "".join(to_char[gn if gn in to_char else gn.split(".", 1)[0]] for gn, _ in shaped)
+
+    for url, feature, expected in [
+        ("https://bidv.top", "ss01", "https://[BRAND?]bidv.top"),
+        ("https://vneid.cc", "ss01", "https://[GOV?]vneid.cc"),
+        ("https://vaytien.top", "ss01", "https://[LURE?]vaytien.top"),
+        ("https://bidv.top", "ss02", "https://[NHÁI?]bidv.top"),
+        ("https://vneid.cc", "ss02", "https://[GIẢ CƠ QUAN?]vneid.cc"),
+        ("https://vaytien.top", "ss02", "https://[MỒI NHỬ?]vaytien.top"),
+        ("https://a.vn@evil.xyz", "ss02", "https://a.vn@[GIẢ MẠO]evil.xyz"),
+        ("https://bit.ly/a", "ss02", "https://[LINK RÚT GỌN]bit.ly/a"),
+        ("http://1.2.3.4/", "ss02", "http://[KHÔNG BẢO MẬT][SỐ IP]1.2.3.4/"),
+        ("https://nhạc.com", "ss02", "https://nh[CHỮ LẠ]ạc.com"),
+        ("https://a.com", "ss02", "https://a.com"),
+    ]:
+        got = rendered(url, feature)
+        assert got == expected, f"FAIL [34 {feature}] {url}: {got!r}"
+        print(f"  PASS [34 {feature}] {got}")
+
+    # 35. Domains without a scheme (ss03), as in text messages
+    for name, segments in [
+        ("35a brand", [("Vao ", text), ("vietcombank", brand), (".", sub), ("vn-cbs.xyz", root), (" de mo khoa", text)]),
+        ("35b path", [("bca", root), ("vneid", brand), (".com", root), ("/dk", path)]),
+        ("35c official", [("Xem ", text), ("vietcombank.com.vn", root), (".", text)]),
+        ("35d email", [("user@gmail.com, a.b@vcb.top", text)]),
+        ("35e files, versions, money", [("report.pdf v1.2.3 1.500.000đ main.py", text)]),
+        ("35f missing space after a full stop", [("xong rồi.em ơi, ok.so sánh", text)]),
+        ("35g port", [("a.com", root), (":80/x", path)]),
+        ("35h shortener", [("bit.ly", short), ("/x", path)]),
+        ("35i with a scheme", [https, ("a.com", root), ("/b.com", path)]),
+        ("35j sentence end", [("evil.top", root), (", nhé", text)]),
+    ]:
+        line = "".join(t for t, _ in segments)
+        assert_segments(font, order, line, segments, name, {"calt": True, "ss03": True})
+    assert_segments(font, order, "vietcombank.vn-cbs.xyz", [("vietcombank.vn-cbs.xyz", text)], "35k off by default")
+
+    # 36. Dark palette
+    cpal = TTFont(str(FONT_PATH))["CPAL"]
+    assert len(cpal.palettes) == 2 and cpal.paletteTypes == [1, 2], "FAIL [36 palettes]"
+    print("  PASS [36 light and dark palettes]")
 
     # 20. calt OFF renders pure prose (no transformation)
     off_buckets = shape_buckets(font, order, "https://google.com@evil.xyz", {"calt": False})

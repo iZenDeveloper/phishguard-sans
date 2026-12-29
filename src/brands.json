@@ -1,9 +1,12 @@
 {
  "_readme": [
-  "Vietnamese brands that PhishGuard Sans marks amber ([BRAND?]) when the name shows up outside an official domain.",
-  "match: any = anywhere in a label; edge = at the start or end of a word; word = a whole word (words end at any non-letter).",
-  "domains: hosts under these domains are never marked. Add one only with a source that names it as official.",
-  "source_type: official = the brand's own site or report; government; wikipedia; third-party."
+  "Vietnamese names and words that PhishGuard Sans marks amber. Hosts under a listed official domain are never marked.",
+  "brands: marked [BRAND?]. authorities: marked [GOV?]. lures: marked [LURE?].",
+  "match: any = anywhere in a label; start / end = at that end of a word; edge = at either end; word = a whole word (words end at any non-letter).",
+  "Names of 10 letters or more also match with one letter added, dropped or replaced (vietcombaink, homcredit).",
+  "not_before: letters that cancel a match when they follow the name (vcbs, vcbf are other companies).",
+  "domains: add one only with a source that names it as official. A wrong entry silences the warning for that site.",
+  "source_type: official = the brand itself (its site, report or a published statement); government; wikipedia; third-party."
  ],
  "official_suffixes": [
   {
@@ -21,8 +24,8 @@
    "domains": [
     {
      "domain": "vietcombank.com.vn",
-     "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
-     "source_type": "wikipedia"
+     "source": "https://vnba.org.vn/vi/canh-bao-lua-dao-gia-mao-tin-nhan-vietcombank-4611.htm",
+     "source_type": "official"
     }
    ]
   },
@@ -79,6 +82,11 @@
      "domain": "techcombank.com",
      "source": "https://techcombank.com/thong-tin/blog/ngan-hang-uy-tin",
      "source_type": "official"
+    },
+    {
+     "domain": "techcombank.com.vn",
+     "source": "https://vietnamnet.vn//en/business/banks-warn-of-rising-fraudulent-websites-stolen-accounts-621756.html",
+     "source_type": "third-party"
     }
    ]
   },
@@ -148,7 +156,7 @@
    "tokens": [
     "hdbank"
    ],
-   "match": "edge",
+   "match": "any",
    "domains": [
     {
      "domain": "hdbank.com.vn",
@@ -252,6 +260,11 @@
      "domain": "sacombank.com.vn",
      "source": "https://en.wikipedia.org/wiki/List_of_banks_in_Vietnam",
      "source_type": "wikipedia"
+    },
+    {
+     "domain": "isacombank.com.vn",
+     "source": "https://www.sacombank.com.vn/en/ho-tro.html/cf/faq/ngan-hang-so.html",
+     "source_type": "official"
     }
    ]
   },
@@ -499,7 +512,7 @@
    "tokens": [
     "momo"
    ],
-   "match": "word",
+   "match": "end",
    "domains": [
     {
      "domain": "momo.vn",
@@ -507,6 +520,15 @@
      "source_type": "official"
     }
    ]
+  },
+  {
+   "name": "MoMo (Vietnam)",
+   "tokens": [
+    "momovn",
+    "momoviet"
+   ],
+   "match": "any",
+   "domains": []
   },
   {
    "name": "Zalopay",
@@ -538,6 +560,11 @@
      "domain": "vivnpay.vn",
      "source": "https://vidientu-static.vnpay.vn/mobile-terms-en.html",
      "source_type": "official"
+    },
+    {
+     "domain": "vnpayment.vn",
+     "source": "https://packagist.org/packages/nguyenkhoi/laravel-vnpay",
+     "source_type": "third-party"
     }
    ]
   },
@@ -552,6 +579,16 @@
      "domain": "shopee.vn",
      "source": "https://shopee.vn/blog/?p=30935",
      "source_type": "official"
+    },
+    {
+     "domain": "shopeepay.vn",
+     "source": "https://www.vpbank.com.vn/-/media/vpbank-latest/1retail/promotion/other/shopeepay/28.10.26-Referral-VPB--TnC--2026.pdf",
+     "source_type": "third-party"
+    },
+    {
+     "domain": "shopeefood.vn",
+     "source": "https://toplist.vn/top-list/website-ban-do-an-online-chat-luong-va-uy-tin-nhat-18727.htm",
+     "source_type": "third-party"
     }
    ]
   },
@@ -574,7 +611,7 @@
    "tokens": [
     "tiki"
    ],
-   "match": "word",
+   "match": "start",
    "domains": [
     {
      "domain": "tiki.vn",
@@ -723,8 +760,19 @@
      "domain": "evnspc.vn",
      "source": "https://en.evn.com.vn/d6/news/Customer-support-centrals-9-144-98.aspx",
      "source_type": "official"
+    },
+    {
+     "domain": "npc.com.vn",
+     "source": "https://en.evn.com.vn/d6/news/Customer-support-centrals-9-144-98.aspx",
+     "source_type": "official"
+    },
+    {
+     "domain": "cpc.vn",
+     "source": "https://en.evn.com.vn/d6/news/Customer-support-centrals-9-144-98.aspx",
+     "source_type": "official"
     }
-   ]
+   ],
+   "not_before": "g"
   },
   {
    "name": "Vietnam Airlines",
@@ -755,58 +803,309 @@
    ]
   },
   {
-   "name": "VNeID",
+   "name": "VCB (Vietcombank)",
    "tokens": [
-    "vneid"
+    "vcb"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "vcbf.com",
+     "source": "https://vneconomy.vn/uy-ban-chung-khoan-canh-bao-gia-mao-trang-vcbf.htm",
+     "source_type": "government"
+    }
+   ],
+   "not_before": "sf"
+  },
+  {
+   "name": "Garena",
+   "tokens": [
+    "garena",
+    "garrena",
+    "gacena",
+    "freefire",
+    "lienquan"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "garena.vn",
+     "source": "https://cellphones.com.vn/sforum/nap-the-garena",
+     "source_type": "third-party"
+    },
+    {
+     "domain": "napthe.vn",
+     "source": "https://shopee.vn/blog/cach-nap-free-fire/",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "Zalo",
+   "tokens": [
+    "zalo"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "zalo.me",
+     "source": "https://zalo.me/en/product/zalo",
+     "source_type": "official"
+    },
+    {
+     "domain": "zalo.vn",
+     "source": "https://apps.apple.com/pt/app/zalo/id579523206",
+     "source_type": "official"
+    },
+    {
+     "domain": "zaloapp.com",
+     "source": "https://tools.malwaretips.com/url-scan/zaloapp.com",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "Zalo (web, app)",
+   "tokens": [
+    "zaloweb",
+    "zaloapp"
    ],
    "match": "any",
    "domains": []
   },
   {
-   "name": "Cổng Dịch vụ công",
+   "name": "Facebook",
    "tokens": [
-    "dichvucong"
+    "facebook"
    ],
    "match": "any",
-   "domains": []
+   "domains": [
+    {
+     "domain": "facebook.com",
+     "source": "https://www.momo.vn/blog/momo-canh-bao-lua-dao-c198dt2873",
+     "source_type": "third-party"
+    }
+   ]
   },
   {
-   "name": "Bảo hiểm xã hội",
+   "name": "Shinhan",
    "tokens": [
-    "baohiemxahoi"
+    "shinhan"
    ],
    "match": "any",
-   "domains": []
+   "domains": [
+    {
+     "domain": "shinhan.com.vn",
+     "source": "https://vnba.org.vn/vi/shinhanbank-viet-nam-canh-bao-cac-hinh-thuc-lua-dao--mao-danh-thuong-hieu-ngan-hang-nham-danh-cap-thong-tin-ca-nhan-426.htm",
+     "source_type": "official"
+    },
+    {
+     "domain": "shinhanfinance.com.vn",
+     "source": "https://shinhanfinance.com.vn/en/news/post/113232/canh-bao-hinh-thuc-lua-dao-mao-danh-nhan-vien-shinhan-finance-gui-link-doc-cho-khach-hang",
+     "source_type": "official"
+    },
+    {
+     "domain": "shinhansec.com.vn",
+     "source": "https://shinhansec.com.vn/en/customer-support/event-promotion/94/warning-about-fraudulent-tricks-to-misappropriate-investors-assets.html",
+     "source_type": "official"
+    }
+   ]
   },
   {
-   "name": "Bộ Công an",
+   "name": "Lotte",
    "tokens": [
-    "bocongan"
+    "lotte"
+   ],
+   "match": "word",
+   "domains": [
+    {
+     "domain": "lottemart.com.vn",
+     "source": "https://vieclam.tuoitre.vn/vi/nha-tuyen-dung/lotte-vietnam-shopping-co-ltd.35A54E64.html",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "Mcredit",
+   "tokens": [
+    "mcredit"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "mcredit.com.vn",
+     "source": "https://vnba.org.vn/vi/canh-bao-website-va-tong-dai-mao-danh-mcredit-9766.htm",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "JACCS",
+   "tokens": [
+    "jaccs"
    ],
    "match": "any",
-   "domains": []
+   "domains": [
+    {
+     "domain": "jaccs.com.vn",
+     "source": "https://fptshop.com.vn/tin-tuc/thu-thuat/tra-cuu-khoan-vay-jaccs-175503",
+     "source_type": "third-party"
+    }
+   ]
+  },
+  {
+   "name": "HD SAISON",
+   "tokens": [
+    "hdsaison"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "hdsaison.com.vn",
+     "source": "https://vnba.org.vn/vi/hd-saison-canh-bao-thu-doan-mao-danh-de-lua-dao-7469.htm",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "FE CREDIT",
+   "tokens": [
+    "fecredit"
+   ],
+   "match": "edge",
+   "domains": [
+    {
+     "domain": "fecredit.com.vn",
+     "source": "https://vnba.org.vn/vi/canh-bao-website-va-hotline-gia-mao-tong-dai-cham-soc-khach-hang-fe-credit-1102.htm",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Home Credit",
+   "tokens": [
+    "homecredit"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "homecredit.vn",
+     "source": "https://www.homecredit.vn/blog/canh-bao-gia-mao-website-home-credit-and-cach-phong-tranh",
+     "source_type": "official"
+    },
+    {
+     "domain": "homepaylater.vn",
+     "source": "https://www.homecredit.vn/blog/canh-bao-gia-mao-website-home-credit-and-cach-phong-tranh",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Vincom",
+   "tokens": [
+    "vincom"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vincom.com.vn",
+     "source": "https://plo.vn/vincom-bi-doi-tuong-xau-mao-danh-voi-muc-dich-lua-dao-post722694.html",
+     "source_type": "official"
+    },
+    {
+     "domain": "vincomshophouse.vn",
+     "source": "https://nguoiquansat.vn/vinfast-xanh-sm-vinhomes-dong-loat-canh-bao-ve-mot-tinh-trang-nhuc-nhoi-184060.html",
+     "source_type": "official"
+    },
+    {
+     "domain": "vincomshophouse-royalpark.com.vn",
+     "source": "https://nguoiquansat.vn/vinfast-xanh-sm-vinhomes-dong-loat-canh-bao-ve-mot-tinh-trang-nhuc-nhoi-184060.html",
+     "source_type": "official"
+    },
+    {
+     "domain": "diamondlegacy-vincomshophouse.vn",
+     "source": "https://nguoiquansat.vn/vinfast-xanh-sm-vinhomes-dong-loat-canh-bao-ve-mot-tinh-trang-nhuc-nhoi-184060.html",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Vingroup",
+   "tokens": [
+    "vingroup"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vingroup.net",
+     "source": "https://nhandan.vn/ocop/canh-bao-tinh-trang-gia-mao-trang-web-cua-vingroup-de-lua-dao-post747640.html",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "VinFast",
+   "tokens": [
+    "vinfast"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vinfast.vn",
+     "source": "https://nguoiquansat.vn/canh-bao-8-website-lua-dao-keu-goi-gop-von-vao-cac-quy-cua-vinfast-va-vingroup-183536.html",
+     "source_type": "official"
+    },
+    {
+     "domain": "vinfast.com",
+     "source": "https://nguoiquansat.vn/canh-bao-8-website-lua-dao-keu-goi-gop-von-vao-cac-quy-cua-vinfast-va-vingroup-183536.html",
+     "source_type": "official"
+    },
+    {
+     "domain": "vinfastauto.com",
+     "source": "https://nguoiquansat.vn/canh-bao-8-website-lua-dao-keu-goi-gop-von-vao-cac-quy-cua-vinfast-va-vingroup-183536.html",
+     "source_type": "official"
+    }
+   ]
+  },
+  {
+   "name": "Vinhomes",
+   "tokens": [
+    "vinhomes"
+   ],
+   "match": "any",
+   "domains": [
+    {
+     "domain": "vinhomes.vn",
+     "source": "https://nguoiquansat.vn/vinfast-xanh-sm-vinhomes-dong-loat-canh-bao-ve-mot-tinh-trang-nhuc-nhoi-184060.html",
+     "source_type": "official"
+    }
+   ]
   }
  ],
  "needs_review": [
   {
-   "item": "token vcb + vcb.com.vn",
-   "why": "'vcb' is common in phishing, but no source confirms who owns vcb.com.vn, so neither is used yet"
+   "item": "vcb.com.vn",
+   "why": "Vietcombank says vietcombank.com.vn is its only website, so vcb.com.vn is marked amber"
+  },
+  {
+   "item": "vcbs.com.vn",
+   "why": "no source found for the domain; 'vcbs' is simply not matched"
+  },
+  {
+   "item": "shinhan.com, lotte.vn, lotte.com, bidv.vn, bidvmetlife.com.vn, hdbank.vn, vikkibanks.vn, vnpayapp.vn, npt.com.vn, congan.com.vn, dichvucong.dcs.vn",
+   "why": "likely genuine, but not confirmed; marked amber for now"
   },
   {
    "item": "token vnpost + vnpost.vn",
-   "why": "vnpost.vn not confirmed; the source found names vietnampost.vn"
+   "why": "not confirmed; the source found names vietnampost.vn"
   },
   {
-   "item": "shopee / lazada country sites (shopee.co.th, lazada.sg, ...)",
-   "why": "marked amber for now; not confirmed one by one"
+   "item": "country sites of Shopee, Lazada, Garena, Home Credit",
+   "why": "marked amber; not confirmed one by one"
   },
   {
-   "item": "subsidiaries that carry a bank's name (insurance, securities, leasing)",
-   "why": "marked amber unless listed; only vpbanks.com.vn is confirmed"
-  },
-  {
-   "item": "SCB",
-   "why": "left out: Siam Commercial Bank (Thailand) uses the same name"
+   "item": "SCB, VNPT, Viettel, MobiFone, Google, Apple, TikTok, Telegram",
+   "why": "left out: many genuine domains carry the name and few scam domains in the data do"
   }
  ],
  "shorteners": [
@@ -830,5 +1129,98 @@
   "by.com.vn",
   "megaurl.in",
   "shrtfly.com"
- ]
+ ],
+ "authorities": {
+  "_note": "Government words. Marked [GOV?] outside .gov.vn and the domains below.",
+  "tokens": [
+   "vneid",
+   "dichvucong",
+   "dvcong",
+   "baohiemxahoi",
+   "bocongan",
+   "congan",
+   "canhsat",
+   "chinhphu",
+   "cancuoc",
+   "canncuoc",
+   "dinhdanhdientu",
+   "tongcucthue",
+   "cucthue",
+   "chicucthue",
+   "thuedientu",
+   "vksnd",
+   "toaannhandan",
+   "soyte",
+   "boyte",
+   "phatnguoi",
+   "trocapthatnghiep",
+   "gplx"
+  ],
+  "domains": [
+   {
+    "domain": "chinhphu.vn",
+    "source": "https://chinhphu.vn/khai-truong-website",
+    "source_type": "government"
+   },
+   {
+    "domain": "baochinhphu.vn",
+    "source": "https://en.baochinhphu.vn/13-vietnamese-banks-enter-brand-finance-journal-banking-500-111260306161115198.htm",
+    "source_type": "government"
+   }
+  ]
+ },
+ "lures": {
+  "_note": "Bait words (loans, card cash-out, prizes, game top-ups, betting on MoMo digits). Chosen because they fill real scam domains and are almost absent from popular sites; see tests/evaluate.py.",
+  "tokens": [
+   "clmm",
+   "cltx",
+   "chanle",
+   "taixiu",
+   "vaytien",
+   "vaynhanh",
+   "vaytin",
+   "vayvon",
+   "vaytieudung",
+   "chovay",
+   "vay24",
+   "khoanvay",
+   "tinchap",
+   "thetindung",
+   "tindung",
+   "ruttien",
+   "ruttin",
+   "quetthe",
+   "hanmuc",
+   "daohan",
+   "nhanqua",
+   "nhanthuong",
+   "phanqua",
+   "tangqua",
+   "quatang",
+   "vongquay",
+   "sukien",
+   "napthe",
+   "napgame",
+   "nhancode",
+   "giftcode",
+   "kiemtien",
+   "nhantien",
+   "chuyentien",
+   "xacminh",
+   "xacnhan",
+   "nganhang",
+   "vidientu",
+   "shopacc",
+   "accgame",
+   "hotlive",
+   "binhchon",
+   "quanhuy",
+   "naptien",
+   "napkc",
+   "vayvn",
+   "giaingan",
+   "doithuong",
+   "wefinex"
+  ]
+ }
 }
